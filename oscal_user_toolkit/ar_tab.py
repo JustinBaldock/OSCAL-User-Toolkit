@@ -1154,11 +1154,23 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             f for f in self._findings
             if f.get("status_state") == "not-satisfied"
         ]
+        # Clicking the button twice must not create duplicate POA&M items.
+        # Each item we create remembers which finding it came from
+        # ("source_finding_uuid"), so findings already exported are skipped.
+        poam_tab_existing = self._get_poam_tab()
+        already_exported = {
+            i.get("source_finding_uuid")
+            for i in (poam_tab_existing._poam_items if poam_tab_existing else [])
+        }
+        not_satisfied = [
+            f for f in not_satisfied if f.get("uuid") not in already_exported
+        ]
         if not not_satisfied:
             messagebox.showinfo(
                 "Nothing to export",
-                "There are no 'not-satisfied' findings to export.\n\n"
-                "All findings have status 'satisfied'.",
+                "There are no new 'not-satisfied' findings to export.\n\n"
+                "Every not-satisfied finding has already been exported "
+                "(or all findings are satisfied).",
             )
             return
 
@@ -1233,6 +1245,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
                 "related_risk_uuids":        new_risk_uuids,
                 "related_finding_uuids":     [],
                 "remarks":                   f.get("remarks", ""),
+                "source_finding_uuid":       f.get("uuid", ""),
             })
 
         # Refresh the POA&M tab's tables

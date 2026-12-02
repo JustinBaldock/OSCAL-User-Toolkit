@@ -411,7 +411,14 @@ class OSCALApp(tk.Tk):
                     self._capability_tab, self._library_component_tab,
                     self._library_capability_tab, self._ssp_tab, self._ap_tab,
                     self._ar_tab, self._poam_tab):
+            # theme_refresh() re-populates widgets from the document, and
+            # populating resets the tab's "unsaved changes" flag. Remember
+            # the flag first and put it back, so toggling the theme never
+            # makes unsaved edits look saved.
+            was_dirty = getattr(tab, "_dirty", None)
             tab.theme_refresh()
+            if was_dirty is not None:
+                tab._dirty = was_dirty
 
     # =========================================================================
     # TOOLBAR

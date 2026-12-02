@@ -1172,6 +1172,11 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         updated = self._poam_item_dialog(existing=self._poam_items[idx])
         if updated:
             updated["uuid"] = self._poam_items[idx]["uuid"]
+            # Keep the link back to the AR finding this item was exported
+            # from, so "Generate POA&M" can still skip it next time.
+            if self._poam_items[idx].get("source_finding_uuid"):
+                updated["source_finding_uuid"] = \
+                    self._poam_items[idx]["source_finding_uuid"]
             self._poam_items[idx] = updated
             self._refresh_item_tree()
             self._dirty = True
