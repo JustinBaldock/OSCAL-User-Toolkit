@@ -59,7 +59,7 @@ except ImportError:
 # calling tab does not supply a version getter. Keeping it as a named
 # constant (rather than a bare string) means a single edit updates every
 # place that uses it. (M1 fix)
-DEFAULT_OSCAL_VERSION = "1.2.2"
+DEFAULT_OSCAL_VERSION = "1.2.3"
 
 # ── Pre-compiled UUID regex ───────────────────────────────────────────────────
 # Compiled once at module load time rather than on every function call.
@@ -69,7 +69,7 @@ _UUID_RE = re.compile(
     re.IGNORECASE,
 )
 
-# ── Shared OSCAL 1.2.2 enumeration constants ──────────────────────────────────
+# ── Shared OSCAL 1.2.x enumeration constants ──────────────────────────────────
 # These lists define the allowed values for various OSCAL fields.
 # They are defined here once and imported by the tab UI files to ensure
 # both the AR editor and POA&M editor always show the same options. (L1 fix)

@@ -41,7 +41,8 @@ OSCAL-User-Toolkit/
 ├── oscal/                                   ← OSCAL schema release zips
 │   ├── oscal-1.1.2.zip
 │   ├── oscal-1.2.0.zip
-│   └── oscal-1.2.2.zip
+│   ├── oscal-1.2.2.zip
+│   └── oscal-1.2.3.zip
 │
 ├── example-data/
 │   ├── ISM_catalog.json                     ← Australian ISM catalog (1,150+ controls)
@@ -1190,11 +1191,21 @@ A review of the whole code base for performance, security and redundancy, done w
 
 **Found but not changed (behaviour decisions for the maintainer).** (1) `ARTab._generate_poam` only de-duplicates within one click: running it twice appends the same POA&M items, observations and risks again, unlike "Import from Assessment Results", which de-duplicates by UUID. (2) Every tab's `theme_refresh()` calls `_collect()` then `_populate()`, and `_populate()` always clears the unsaved-changes flag, so toggling dark/light mode drops the `*` marker on a tab with unsaved edits.
 
+### 10.38 OSCAL 1.2.3 support: new default version and new component types
+
+OSCAL 1.2.3 was added to `oscal/` as `oscal-1.2.3.zip`. The app discovers schema versions by scanning that folder (`settings.scan_oscal_versions()`), so it appeared in the toolbar dropdown — newest first, and therefore selected by default — with no code change.
+
+**What actually changed in the schema.** A structural diff of the 1.2.2 and 1.2.3 JSON schemas (ignoring the `$id` version strings) found one functional change: the preset `type` values for components gained `region`, `zone`, `resource-container` and `network` in the component-definition schema, and `region`, `zone` and `resource-container` in the SSP schema (whose list already contained `network`). The only other difference is one reworded description. Everything else, including every structure the app writes, is identical, so the factual statements in code comments about what OSCAL 1.2.x does or doesn't have (for example "no native capabilities field on an SSP") remain true.
+
+**Changes.** `DEFAULT_OSCAL_VERSION` is now `"1.2.3"`. `ComponentTab` and `CapabilityTab` had been missed by the earlier "use the shared constant" change and still fell back to a hard-coded `"1.1.2"` when no toolbar version was supplied; both now use the constant. `COMPONENT_TYPES` and `SSP_COMPONENT_TYPES` gained the new types (and the SSP list gained `network`, a pre-existing omission), so both drop-downs now offer the same 17 values. The About box and the README were updated. New tests (`tests/test_settings.py`) read the real bundled schema and fail if the default version has no bundled zip, or if either drop-down stops offering every preset type the schema lists.
+
+**Verified.** All 244 OSCAL documents in `library/` and `systems/` were validated against both the 1.2.2 and 1.2.3 schemas with identical results (230 valid, 14 invalid in both versions — pre-existing and unrelated to this change). Existing files keep the OSCAL version they were saved with; only new documents are stamped 1.2.3.
+
 ---
 
 ## 11. Example Component Library
 
-The `library/components/` folder (see §10.13–§10.20 for the Library system itself) ships with **124 pre-built component files** spanning every component type listed in `oscal_component_schema.json`'s `defined-component.type` enum, plus the app's own `operating-system` convention. They're loaded automatically by the Organisation tab's Library Component Editor (`library_mode` — see §10.20), or can be picked individually via **📚 Import from Library** in the System Overview Component Editor.
+The `library/components/` folder (see §10.13–§10.20 for the Library system itself) ships with **124 pre-built component files** spanning every component type listed in the OSCAL 1.2.2 `oscal_component_schema.json`'s `defined-component.type` enum (the four types added in 1.2.3 — `region`, `zone`, `resource-container`, `network` — are selectable in the editors but have no example component yet), plus the app's own `operating-system` convention. They're loaded automatically by the Organisation tab's Library Component Editor (`library_mode` — see §10.20), or can be picked individually via **📚 Import from Library** in the System Overview Component Editor.
 
 All example components include:
 - ISM control implementations with detailed implementation narratives, using real control IDs verified directly against the bundled ISM catalog (`library/catalogs/ISM_catalog_2026_06.json`) — never invented
@@ -1243,6 +1254,11 @@ The components span a realistic medium-to-large Australian organisation's enviro
 ---
 
 ## 13. Changelog
+
+### Version 5.8 (December 2026)
+
+**New:**
+- OSCAL 1.2.3 support: it is now the default version, and the new `region`, `zone`, `resource-container` and `network` component types are available in the Component and SSP editors. Fixed the Component/Capability editors falling back to a hard-coded 1.1.2 default. See §10.38.
 
 ### Version 5.7 (December 2026)
 

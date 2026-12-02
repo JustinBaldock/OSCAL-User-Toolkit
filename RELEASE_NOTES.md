@@ -4,6 +4,18 @@
 
 ---
 
+## Unreleased (after v0.5)
+
+#### OSCAL 1.2.3 support (new)
+
+- `oscal-1.2.3.zip` is bundled, and **1.2.3 is now the default OSCAL version** for validation and for new documents (existing files keep the version they were saved with).
+- The Component Editor and the SSP Editor's component dialog now offer the component types OSCAL 1.2.3 introduced for cloud and network infrastructure: `region`, `zone`, `resource-container` and `network` (the SSP Editor also gained `network`, which it was missing).
+- Fixed the Component and Capability Editors falling back to a hard-coded 1.1.2 when no version was supplied.
+- All bundled example documents were validated against 1.2.3 and behave identically to 1.2.2.
+- Internal: duplicated dialog/scroll code consolidated into shared mixins, and every function now has a plain-language docstring (design document §10.37).
+
+---
+
 ## v0.5 (Pre-Production Release)
 
 ### What this is

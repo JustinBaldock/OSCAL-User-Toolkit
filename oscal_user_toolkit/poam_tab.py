@@ -61,7 +61,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             set_status        - Callback: updates the main window status bar
             get_oscal_version - Optional callback returning the OSCAL version string
                                 selected in the toolbar (e.g. "1.2.2"). Defaults to
-                                a lambda returning "1.1.2" so the tab works standalone.
+                                DEFAULT_OSCAL_VERSION (models.py) so the tab works standalone.
         """
         super().__init__(parent, bg=colors["BG"])
 

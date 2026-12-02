@@ -36,7 +36,7 @@ The tab bar is grouped: **Workspace** and **Dashboard** stay top-level, while **
 - **Import from Library** (Component/Capability Editor): copy a Library component/capability into the current system's own folder as an independent, editable copy — never touches the Library source, never overwrites a copy you've already edited
 - **Sync from System Folder** (SSP Editor, Section 8): pull everything that's been imported for the current system straight into the SSP, with control responses auto-populated
 - Assessment Plan and POA&M both show read-only visibility into whatever components/capabilities the referenced SSP has, without needing write access
-- **124 example components** ship in `library/components/`, covering every OSCAL component type — hardware, software, services, operating systems, policies, and (less commonly represented in most toolkits) `physical`, `process-procedure`, `plan`, `guidance`, and `standard` — plus **11 example capabilities** in `library/capabilities/`. See [oscal_user_toolkit_design_document.md §11](oscal_user_toolkit_design_document.md) for the full breakdown
+- **124 example components** ship in `library/components/`, covering every OSCAL 1.2.2 component type (the four types added in 1.2.3 — `region`, `zone`, `resource-container`, `network` — have no example yet) — hardware, software, services, operating systems, policies, and (less commonly represented in most toolkits) `physical`, `process-procedure`, `plan`, `guidance`, and `standard` — plus **11 example capabilities** in `library/capabilities/`. See [oscal_user_toolkit_design_document.md §11](oscal_user_toolkit_design_document.md) for the full breakdown
 
 ### Organisation Tab — Library Component & Capability Editors (new)
 - **⚙ Library Components** and **🔗 Library Capabilities**: dedicated editors locked to `library/components/`/`library/capabilities/` — no Open File/Open Folder dialogs, no location prompt on save; they auto-load every file in the Library and save straight back to it, so there's no ambiguity about whether you're editing the Library's shared master or a system's local copy
@@ -79,7 +79,7 @@ The tab bar is grouped: **Workspace** and **Dashboard** stay top-level, while **
 
 ### Component Editor
 - Create OSCAL Component Definition files describing how a system component implements security controls
-- Supports all OSCAL 1.2.2 component types: `defined-system`, `system`, `interconnection`, `software`, `hardware`, `service`, `policy`, `process`, `procedure`, `plan`, `guidance`, `standard`, `validation`, `physical` (the schema's own single `process-procedure` value works too — it's just not yet one of the dropdown's preset options)
+- Supports all OSCAL 1.2.3 component types: `defined-system`, `system`, `interconnection`, `software`, `hardware`, `service`, `policy`, `process-procedure`, `plan`, `guidance`, `standard`, `validation`, `physical`, plus the cloud/network types new in 1.2.3: `region`, `zone`, `resource-container`, `network` — offered in both the Component Editor and the SSP Editor's component dialog. The schema also allows any other text as a type
 - **Version & Revision History** (Section 1): each component carries its own stable UUID, editable version number, and revision history using OSCAL's native `metadata.revisions[]` — a **📌 Save New Version** action archives the current version with optional remarks before bumping, distinct from a plain in-place save. Tracked per component (not per file), so this stays correct even in the Library Component Editor where many components share one tab instance
 - **Document Metadata card** (collapsible): Creator/Organisation and a Document Links table describing the file itself (e.g. a vendor's "latest version" URL), separate from the component's own Links (Section 7). A **🔼 Upgrade OSCAL Version** button re-validates the component against any bundled schema version and re-stamps `metadata.oscal-version` on confirmation — this re-validates and re-labels only, it does not migrate content between schema versions
 - **Live search and type filter** in the component list — find components instantly by name, description, or type even when hundreds are loaded
@@ -109,7 +109,7 @@ The tab bar is grouped: **Workspace** and **Dashboard** stay top-level, while **
 - **Security Sensitivity Level** (Section 2): FIPS-199 options plus the Australian ISM classifications (Non-classified, OFFICIAL: Sensitive, PROTECTED, SECRET, TOP SECRET)
 - Define system components and document how each implements individual security controls
 - Reference a loaded profile so the SSP declares exactly which baseline it is assessed against
-- **Capabilities Used** (Section 8): pick a capability from the Capability Editor's loaded list and it is recorded on the SSP (as an OSCAL metadata prop, since OSCAL 1.2.2 has no native "capabilities" field on an SSP) — its member components and their control responses are pulled straight into Section 8/9 automatically, provided the component files are already loaded in the Component Editor
+- **Capabilities Used** (Section 8): pick a capability from the Capability Editor's loaded list and it is recorded on the SSP (as an OSCAL metadata prop, since OSCAL 1.2.3 has no native "capabilities" field on an SSP) — its member components and their control responses are pulled straight into Section 8/9 automatically, provided the component files are already loaded in the Component Editor
 - **🔄 Sync from System Folder** (Section 8): pulls every component/capability file that's been imported into the current system's folder (via Component/Capability Editor's "📚 Import from Library") straight into the SSP, with control responses auto-populated — safe to re-run any time, never duplicates
 - **System Users → Import CSV** (Section 11): bulk-import system user entries from a CSV exported by another tool. Expected columns: `title, short_name, role_ids, description, remarks` (`role_ids` may list multiple roles separated by commas within the cell) — see `systems/example-01-ism/ssp_system_users.csv` for a template
 - **Inventory Items → Import CSV** (Section 12): bulk-import inventory items from a CSV — typically an export from an external asset management system. Expected columns: `description, asset_tag, serial_number, hostname, ip_address, mac_address, physical_location, components, remarks`. Only `description` is required; the metadata columns become OSCAL props, and `components` (semicolon-separated for multiple) is matched case-insensitively against Section 8's current component titles — an asset management export won't usually know the OSCAL mapping, so most rows are expected to have this column blank and only link where the title matches exactly. See `systems/example-01-ism/inventory_items.csv` for a template
@@ -131,7 +131,7 @@ The tab bar is grouped: **Workspace** and **Dashboard** stay top-level, while **
 - **Reviewed Controls**: specify which controls are in scope for the assessment
 - **Assessment Subjects**: declare what system components, users, or locations are subject to assessment
 - Link the AP to the SSP it assesses via the system reference field
-- Save AP documents conformant with OSCAL 1.2.2
+- Save AP documents conformant with OSCAL 1.2.3
 
 ### Assessment Results (AR) Editor
 - Create and edit OSCAL Assessment Results documents
@@ -152,7 +152,7 @@ The tab bar is grouped: **Workspace** and **Dashboard** stay top-level, while **
 - Link the POA&M to its source SSP via the system reference field
 
 ### Schema Validation
-- Bundled OSCAL release zips (1.1.2, 1.2.0, 1.2.2) — select the target version from the toolbar
+- Bundled OSCAL release zips (1.1.2, 1.2.0, 1.2.2, 1.2.3) — select the target version from the toolbar; the newest bundled version (1.2.3) is selected by default, and is the version stamped into new documents
 - Catalog files are validated against the OSCAL JSON schema when opened
 - Capability files are validated before saving
 - Informative message shown when the optional `jsonschema` package is not installed
@@ -252,6 +252,7 @@ The `oscal/` folder should contain one or more OSCAL release zip files:
 
 ```
 oscal/
+    oscal-1.2.3.zip
     oscal-1.2.2.zip
     oscal-1.2.0.zip
     oscal-1.1.2.zip
@@ -349,7 +350,7 @@ The dev-only tooling in `requirements-dev.txt` (Ruff, pytest, cyclonedx-bom itse
 |---|:---:|:---:|---|
 | Catalog | ✅ | — | Any OSCAL catalog; tested with ISM and NIST SP 800-53 Rev 5 |
 | Profile | ✅ | — | Filters the control list to a selected baseline |
-| Component Definition | ✅ | ✅ | All 14 OSCAL 1.2.2 component types; includes protocols, links, and control implementations |
+| Component Definition | ✅ | ✅ | All OSCAL 1.2.3 component types; includes protocols, links, and control implementations |
 | Capability Definition | ✅ | ✅ | Bundles member components; automatic control inheritance with source attribution |
 | System Security Plan | ✅ | ✅ | Full metadata, characteristics, information types, security impact levels, control implementations |
 | Assessment Plan | ✅ | ✅ | Tasks with timing and frequency, reviewed controls, assessment subjects |
@@ -390,6 +391,7 @@ OSCAL-User-Toolkit/
 │   ├── ar_tab.py                    # Assessment Results Editor tab
 │   └── poam_tab.py                  # POA&M Editor tab (includes AR import)
 ├── oscal/                           # OSCAL schema release zips
+│   ├── oscal-1.2.3.zip
 │   ├── oscal-1.2.2.zip
 │   ├── oscal-1.2.0.zip
 │   └── oscal-1.1.2.zip

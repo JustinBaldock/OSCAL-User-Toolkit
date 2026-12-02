@@ -1120,7 +1120,7 @@ class OSCALApp(tk.Tk):
             "About OSCAL User Toolkit",
             "OSCAL User Toolkit\n\n"
             "A desktop application for creating, editing, and managing "
-            "OSCAL 1.2.2 documents — purpose-built for organisations "
+            "OSCAL 1.2.3 documents — purpose-built for organisations "
             "running multiple separate networks that each need their own "
             "System Security Plan.\n\n"
             "See README.md for full feature documentation, "

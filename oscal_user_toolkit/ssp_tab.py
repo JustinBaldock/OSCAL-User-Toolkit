@@ -56,12 +56,16 @@ from .tab_utils import ModalDialogMixin, MousewheelScrollMixin, bind_mousewheel
 # against oscal_component_schema.json's defined-component.type enum) — an
 # earlier version of this list split it into "process"/"procedure", neither
 # of which was the literal schema value (todo.md #6, fixed alongside
-# component_tab.py's identical COMPONENT_TYPES — see
-# oscal_user_toolkit_design_document.md §11).
+# component_tab.py's COMPONENT_TYPES — see
+# oscal_user_toolkit_design_document.md §11). OSCAL 1.2.3 added "region",
+# "zone" and "resource-container". "network" is also in the SSP schema's list
+# (it was missing from this drop-down before).
 SSP_COMPONENT_TYPES = [
     "defined-system", "system", "interconnection", "software", "hardware",
     "service", "policy", "process-procedure", "plan", "guidance",
     "standard", "validation", "physical",
+    "network",
+    "region", "zone", "resource-container",   # new in OSCAL 1.2.3
 ]
 
 # implementation-status state enum for a by-component entry (Section 9).
@@ -133,7 +137,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
                                 list so the tab works even if the hook is not wired.
             get_oscal_version - Optional callback returning the OSCAL version string
                                 selected in the toolbar (e.g. "1.2.2"). Defaults to
-                                a lambda returning "1.1.2" so the tab works standalone.
+                                DEFAULT_OSCAL_VERSION (models.py) so the tab works standalone.
             open_profile      - Optional callback that triggers the app's Open Profile
                                 dialog so the user can change the profile from within
                                 the SSP tab without switching to the toolbar.

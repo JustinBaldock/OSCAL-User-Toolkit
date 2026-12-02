@@ -63,7 +63,7 @@ from pathlib import Path
 from .models import (new_uuid, now_iso, build_component_oscal_entry,
                      refresh_ctrl_list, validate_oscal_file,
                      get_source_href, get_profile_controls,
-                     safe_filename_component)
+                     safe_filename_component, DEFAULT_OSCAL_VERSION)
 from .tab_utils import ModalDialogMixin, MousewheelScrollMixin, attach_tooltip, bind_mousewheel, make_collapsible
 
 # ── Dot indicators for the control implementation list ────────────────────────
@@ -148,7 +148,7 @@ class CapabilityTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         self._get_components      = get_components
         self._get_profile         = get_profile
         self._set_status          = set_status
-        self._get_oscal_version   = get_oscal_version   or (lambda: "1.1.2")
+        self._get_oscal_version   = get_oscal_version   or (lambda: DEFAULT_OSCAL_VERSION)
         self._get_oscal_zip_path  = get_oscal_zip_path  or (lambda: None)
         self._get_oscal_versions      = get_oscal_versions or (lambda: [])
         self._get_oscal_version_paths = get_oscal_version_paths or (lambda: {})

@@ -45,15 +45,19 @@ from pathlib import Path
 
 from .models import (new_uuid, now_iso, build_component_oscal_entry,
                      refresh_ctrl_list, get_source_href, get_profile_controls,
-                     safe_filename_component, validate_oscal_file)
+                     safe_filename_component, validate_oscal_file,
+                     DEFAULT_OSCAL_VERSION)
 from .tab_utils import ModalDialogMixin, attach_tooltip, bind_mousewheel, is_tab_active, make_collapsible
 
 # =============================================================================
 # CONSTANTS — Allowed values from the OSCAL Component schema
 # =============================================================================
 
-# Updated to match OSCAL 1.2.2 allowed set. Added "physical" and
-# "defined-system" which were missing. (M7 fix)
+# The component types offered in the "Component Type" drop-down. Matches the
+# OSCAL 1.2.3 component-definition schema's list, plus "defined-system" and
+# "system" (the schema also accepts any free text, so extra values are valid).
+# OSCAL 1.2.3 added "region", "zone", "resource-container" and "network" for
+# describing cloud and network infrastructure.
 COMPONENT_TYPES = [
     "defined-system", # A system defined in an SSP or component definition
     "system",         # A generic system reference
@@ -72,6 +76,11 @@ COMPONENT_TYPES = [
     "standard",       # Technical or security standard
     "validation",     # Validation or audit activity
     "physical",       # Physical facility or hardware component
+    "region",         # Cloud/provider region (new in OSCAL 1.2.3)
+    "zone",           # Availability or security zone (new in OSCAL 1.2.3)
+    "resource-container", # Account, subscription or project that groups cloud
+                          # resources (new in OSCAL 1.2.3)
+    "network",        # A network (new in OSCAL 1.2.3)
 ]
 
 COMPONENT_STATUS = [
@@ -152,9 +161,9 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
             get_profile       - Callback: returns the loaded profile dict or None
             set_status        - Callback: updates the main window status bar text
             get_oscal_version - Optional callback returning the OSCAL version
-                                string selected in the toolbar (e.g. "1.2.2").
-                                Defaults to a lambda returning "1.1.2" so the
-                                tab still works if constructed standalone.
+                                string selected in the toolbar (e.g. "1.2.3").
+                                Defaults to DEFAULT_OSCAL_VERSION (models.py) so
+                                the tab still works if constructed standalone.
             get_oscal_versions      - Optional callback returning every OSCAL
                                 schema version bundled with the app (not just
                                 the toolbar's current selection) — used by
@@ -200,7 +209,7 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
         self._get_catalog       = get_catalog
         self._get_profile       = get_profile
         self._set_status        = set_status
-        self._get_oscal_version = get_oscal_version or (lambda: "1.1.2")
+        self._get_oscal_version = get_oscal_version or (lambda: DEFAULT_OSCAL_VERSION)
         self._get_oscal_versions      = get_oscal_versions or (lambda: [])
         self._get_oscal_version_paths = get_oscal_version_paths or (lambda: {})
         self._get_library_path  = get_library_path  or (lambda: None)

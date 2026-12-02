@@ -131,7 +131,7 @@ The Library itself now ships with 124 example components covering every OSCAL co
 **Acceptance criteria:**
 - Can build up all SSP sections (system characteristics, boundary, network architecture, data flow, information types, roles, parties, components, control implementations, etc.) referencing the catalog/profile from US-1 and the components/capabilities from US-2.
 - Can export the SSP as a `.docx` file that reads cleanly for a human auditor.
-- Can save the SSP as OSCAL-conformant JSON that validates against the bundled OSCAL 1.2.2 schema.
+- Can save the SSP as OSCAL-conformant JSON that validates against the bundled OSCAL schema (1.2.3 by default).
 
 ---
 
@@ -166,7 +166,7 @@ The Library itself now ships with 124 example components covering every OSCAL co
 **so that** I can give a system auditor evidence of progress fixing identified problems, in a form they can read (docx) and a form other tools can validate/ingest (JSON).
 
 **Acceptance criteria:**
-- Can save the POA&M as OSCAL-conformant JSON that validates against the bundled OSCAL 1.2.2 schema.
+- Can save the POA&M as OSCAL-conformant JSON that validates against the bundled OSCAL schema (1.2.3 by default).
 - Can export the POA&M as a `.docx` file that reads cleanly for a human auditor.
 - **Status: partially implemented.** POA&M JSON save/open exists (`poam_tab.py`), but there is no `build_poam_docx()` equivalent to `build_ssp_docx()` yet — POA&M docx export does not exist.
 

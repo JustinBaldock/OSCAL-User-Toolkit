@@ -60,7 +60,7 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             colors            - Shared colour dictionary from app.py
             set_status        - Callback: updates the main window status bar
             get_oscal_version - Optional callback returning the OSCAL version
-                                string (e.g. "1.2.2"). Defaults to "1.1.2".
+                                string (e.g. "1.2.3"). Defaults to DEFAULT_OSCAL_VERSION.
             get_profile       - Optional callback returning the loaded profile
                                 dict, used to populate the control ID picker.
         """
