@@ -1,0 +1,11 @@
+# Exact versions of every runtime dependency (direct + transitive), used ONLY
+# by scripts/generate_sbom.sh so sbom.json is reproducible. Do not edit by
+# hand: run 'scripts/generate_sbom.sh --update-lock' (see that script).
+attrs==26.1.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+lxml==6.2.1
+python-docx==1.2.0
+referencing==0.37.0
+rpds-py==2026.9.1
+typing_extensions==4.16.0

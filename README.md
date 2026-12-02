@@ -292,6 +292,8 @@ scripts/generate_sbom.sh
 git add sbom.json
 ```
 
+Transitive dependency versions are pinned in [`requirements-lock.txt`](requirements-lock.txt), which only the SBOM script uses (end users still install from `requirements.txt`). This stops the drift check failing just because a sub-dependency released a new version. To deliberately pick up newer versions, run `scripts/generate_sbom.sh --update-lock` and commit `requirements-lock.txt` and `sbom.json` together.
+
 The dev-only tooling in `requirements-dev.txt` (Ruff, pytest, cyclonedx-bom itself) is intentionally excluded — the SBOM describes what the shipped application depends on, not what's needed to develop it.
 
 ---

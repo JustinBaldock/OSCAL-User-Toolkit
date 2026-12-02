@@ -11,9 +11,9 @@
 # version on every fresh install, which drifted the CI SBOM check
 # without any change in this repo. Dependabot still opens PRs to bump
 # these; each bump needs sbom.json regenerated (scripts/generate_sbom.sh)
-# in the same commit. Note this only pins the two direct dependencies —
-# their own transitive dependencies remain unpinned and could still
-# drift the SBOM occasionally; revisit with a full lock file if that
-# becomes a recurring problem.
+# in the same commit. Transitive dependencies (lxml, rpds-py, ...) are
+# pinned separately in requirements-lock.txt, which only
+# scripts/generate_sbom.sh reads, so the SBOM can't drift when a
+# sub-dependency publishes a new release.
 jsonschema==4.26.0
 python-docx==1.2.0

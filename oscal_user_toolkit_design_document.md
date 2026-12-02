@@ -1165,6 +1165,8 @@ An external code review flagged four findings. Checked each directly rather than
 
 **Section 8 diagram tracking, moved Export button.** While in the area, also moved the "📐 Export Capability and Component Map" button (System Overview → SSP Editor → Section 8) out of the Capabilities Used button row and into its own row directly beneath the capabilities table, and added a new "Capability and Component Map Diagrams" table underneath it — same Add/Edit/Remove-Selected pattern as the existing Auth Boundary/Network Architecture/Data Flow diagram tables (`_build_diagram_section()`), now parameterised with an `add_fn` so a table's "Add Diagram" button can do something other than open the plain caption/link/description dialog. OSCAL 1.2.2 has no native `diagrams[]` field for this (unlike auth-boundary/network-architecture/data-flow, which do), so tracked diagrams are written as back-matter resources tagged with a `type=capability-component-diagram` prop, parsed back out the same way on load — verified with a `build_oscal_ssp()` → `parse_ssp_file()` round-trip. (The original "Add Diagram" behavior here — run the draw.io export first, then pre-fill the tracking dialog with the saved path — turned out to have a real gap, fixed in §10.36 below.)
 
+**Follow-up: SBOM drift from transitive dependencies.** CI failed because `lxml` and `rpds-py` released new versions after `sbom.json` was committed. `requirements-lock.txt` now pins every runtime package and is passed to pip as a constraints file (`-c`) by `scripts/generate_sbom.sh`; `--update-lock` rewrites it deliberately. Verified the output is byte-identical across reruns.
+
 ### 10.36 PNG export, a real Add-Diagram bug fix, AusGov-aligned dropdowns, All Systems columns, and resizable hint boxes
 
 **Export to PNG.** A new `_export_drawio_png()` alongside the existing `.drawio` export: finds the draw.io desktop app via `shutil.which("drawio"/"draw.io")` first, then OS-specific conventional install paths (`/Applications/draw.io.app/Contents/MacOS/draw.io` on macOS; Program Files on Windows; `/usr/bin/drawio`/`/opt/drawio/drawio` on Linux) — shows a plain-language `messagebox.showinfo` with install instructions rather than a raw error if it isn't found. When found, writes the same generated System→Capability→Component XML to a temporary `.drawio` file and shells out to the app's own `--export --format png --transparent --output ...` CLI, surfacing `stderr`/`stdout` on failure and always cleaning up the temp file. A new "🖼 Export to PNG" button sits next to the existing "📐 Export Capability and Component Map" button in Section 8.
@@ -1254,6 +1256,10 @@ The components span a realistic medium-to-large Australian organisation's enviro
 ---
 
 ## 13. Changelog
+
+### Version 5.9 (December 2026)
+
+- Fixed a CI SBOM drift failure caused by unpinned transitive dependencies (lxml, rpds-py). Added `requirements-lock.txt` (constraints used only by `scripts/generate_sbom.sh`; refresh with `--update-lock`). See §10.35.
 
 ### Version 5.8 (December 2026)
 

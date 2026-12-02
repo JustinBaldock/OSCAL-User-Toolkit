@@ -145,7 +145,7 @@
       "version": "2025.9.1"
     },
     {
-      "bom-ref": "lxml==6.1.1",
+      "bom-ref": "lxml==6.2.1",
       "description": "Powerful and Pythonic XML processing library combining libxml2/libxslt with the ElementTree API.",
       "externalReferences": [
         {
@@ -173,9 +173,9 @@
         }
       ],
       "name": "lxml",
-      "purl": "pkg:pypi/lxml@6.1.1",
+      "purl": "pkg:pypi/lxml@6.2.1",
       "type": "library",
-      "version": "6.1.1"
+      "version": "6.2.1"
     },
     {
       "bom-ref": "pip==26.1.2",
@@ -307,7 +307,7 @@
       "version": "0.37.0"
     },
     {
-      "bom-ref": "rpds-py==2026.6.3",
+      "bom-ref": "rpds-py==2026.9.1",
       "description": "Python bindings to Rust's persistent data structures (rpds)",
       "externalReferences": [
         {
@@ -355,9 +355,9 @@
         }
       ],
       "name": "rpds-py",
-      "purl": "pkg:pypi/rpds-py@2026.6.3",
+      "purl": "pkg:pypi/rpds-py@2026.9.1",
       "type": "library",
-      "version": "2026.6.3"
+      "version": "2026.9.1"
     },
     {
       "bom-ref": "typing_extensions==4.16.0",
@@ -423,19 +423,19 @@
         "attrs==26.1.0",
         "jsonschema-specifications==2025.9.1",
         "referencing==0.37.0",
-        "rpds-py==2026.6.3"
+        "rpds-py==2026.9.1"
       ],
       "ref": "jsonschema==4.26.0"
     },
     {
-      "ref": "lxml==6.1.1"
+      "ref": "lxml==6.2.1"
     },
     {
       "ref": "pip==26.1.2"
     },
     {
       "dependsOn": [
-        "lxml==6.1.1",
+        "lxml==6.2.1",
         "typing_extensions==4.16.0"
       ],
       "ref": "python-docx==1.2.0"
@@ -443,13 +443,13 @@
     {
       "dependsOn": [
         "attrs==26.1.0",
-        "rpds-py==2026.6.3",
+        "rpds-py==2026.9.1",
         "typing_extensions==4.16.0"
       ],
       "ref": "referencing==0.37.0"
     },
     {
-      "ref": "rpds-py==2026.6.3"
+      "ref": "rpds-py==2026.9.1"
     },
     {
       "ref": "typing_extensions==4.16.0"
@@ -511,7 +511,7 @@
           ],
           "name": "cyclonedx-py",
           "type": "application",
-          "version": "7.3.1"
+          "version": "9.0.2"
         },
         {
           "description": "Python library for CycloneDX",
@@ -560,7 +560,7 @@
           ],
           "name": "cyclonedx-python-lib",
           "type": "library",
-          "version": "11.11.0"
+          "version": "11.14.0"
         }
       ]
     }
