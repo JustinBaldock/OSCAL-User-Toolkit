@@ -64,14 +64,14 @@ from .models import (new_uuid, now_iso, build_component_oscal_entry,
                      refresh_ctrl_list, validate_oscal_file,
                      get_source_href, get_profile_controls,
                      safe_filename_component)
-from .tab_utils import is_tab_active, attach_tooltip, make_collapsible, bind_mousewheel
+from .tab_utils import ModalDialogMixin, MousewheelScrollMixin, attach_tooltip, bind_mousewheel, make_collapsible
 
 # ── Dot indicators for the control implementation list ────────────────────────
 DOT_DONE  = "●"   # Filled circle  (green) — response has been written
 DOT_EMPTY = "○"   # Empty circle   (grey)  — no response yet
 
 
-class CapabilityTab(tk.Frame):
+class CapabilityTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
     """
     A self-contained OSCAL Capability editor tab.
 
@@ -89,6 +89,9 @@ class CapabilityTab(tk.Frame):
         get_profile()     Returns the loaded profile dict, or None.
         set_status(msg)   Updates the main window status bar.
     """
+
+    # Default minimum width (pixels) of this tab's pop-up dialogs.
+    _DIALOG_MIN_WIDTH = 420
 
     def __init__(self, parent, colors,
                  get_catalog, get_components, get_profile, set_status,
@@ -720,20 +723,6 @@ class CapabilityTab(tk.Frame):
 
         self._build_form_widgets(self._form_frame)
         self._show_placeholder()
-
-    def _on_mousewheel(self, event):
-        """
-        Scroll the canvas on mouse-wheel, only when this tab is active.
-
-        bind_all fires on every tab, so we use is_tab_active(), which walks
-        up through any nested Notebook grouping (see app.py's Data/System
-        Overview/Audit tabs), not just the immediate parent's selection.
-        """
-        try:
-            if is_tab_active(self):
-                self._canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
-        except tk.TclError:
-            pass   # Canvas destroyed/not ready — see SECURE_CODING.md #2
 
     # =========================================================================
     # FORM WIDGETS
@@ -1676,38 +1665,6 @@ class CapabilityTab(tk.Frame):
         self._refresh_ctrl_list()
         self._refresh_list()
         self._dirty = True
-
-    def _make_dialog(self, title, width=420):
-        """
-        Create and return a modal Toplevel dialog.
-
-        Shared skeleton for every dialog in this tab — handles window creation,
-        styling, and modal behaviour so dialog methods don't repeat boilerplate.
-
-        The caller adds content widgets, then calls wait_window(dlg) to block
-        until the user closes the dialog.
-
-        Parameters:
-            title - The dialog window title
-            width - Window width in pixels (height auto-adjusts to content)
-
-        Returns:
-            A configured tk.Toplevel ready for content widgets.
-        """
-        C   = self._colors
-        dlg = tk.Toplevel(self)
-        dlg.title(title)
-        dlg.configure(bg=C["BG"])
-        dlg.resizable(False, False)
-        # transient keeps the dialog on top of the main window
-        dlg.transient(self)
-        # grab_set makes the dialog modal — all input goes to the dialog until
-        # it is closed. Without this the user could keep clicking behind it.
-        dlg.grab_set()
-        dlg.minsize(width, 10)   # enforce minimum width; height auto-sizes to content
-        # usability_review.md — Escape always means Cancel here too.
-        dlg.bind("<Escape>", lambda _e: dlg.destroy())
-        return dlg
 
     _LINK_REL_VALUES = [
         "latest-version", "reference", "vendor-documentation",

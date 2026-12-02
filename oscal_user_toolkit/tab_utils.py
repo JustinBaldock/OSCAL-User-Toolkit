@@ -291,3 +291,176 @@ def bind_mousewheel(widget, handler):
                 _active_mousewheel_handler(event)
         widget.bind_all("<MouseWheel>", _dispatch_mousewheel)
         _mousewheel_dispatcher_bound = True
+
+
+# =============================================================================
+# SHARED TAB BEHAVIOUR ("mixins")
+#
+# Several tabs (AP, AR, POA&M, SSP, Capability, Component) used to each carry
+# their OWN identical copy of the methods below. Keeping six copies of the
+# same code means a bug fix has to be remembered six times, so the code now
+# lives here once.
+#
+# WHAT IS A MIXIN?
+# A mixin is a small class that is never used on its own. Instead, a tab
+# "inherits" from it, e.g.
+#       class APTab(DialogFieldsMixin, MousewheelScrollMixin, tk.Frame):
+# and automatically gains every method the mixin defines, as if the tab had
+# written them itself. A tab can still replace (override) any inherited
+# method by defining one with the same name.
+#
+# Every mixin below expects the tab to provide `self._colors` (the shared
+# theme dictionary) — that is the only thing they need from the tab.
+# =============================================================================
+
+class MousewheelScrollMixin:
+    """Adds the mouse-wheel handler used by every scrollable tab form."""
+
+    def _on_mousewheel(self, event):
+        """
+        Scroll the tab's form canvas when the mouse wheel moves — but only
+        if this tab is the one currently visible (the wheel event is global,
+        so every tab hears it; see is_tab_active()).
+
+        Requires the tab to have set `self._canvas` to its scroll canvas.
+        """
+        try:
+            if is_tab_active(self):
+                self._canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        except tk.TclError:
+            pass   # Canvas destroyed/not ready — see SECURE_CODING.md #2
+
+
+class ScrollableFormMixin(MousewheelScrollMixin):
+    """Adds the standard "scrollable form" skeleton used by AP/AR/POA&M."""
+
+    def _build_canvas(self):
+        """
+        Build a vertically-scrollable area that fills the tab, then ask the
+        tab's own `_build_form(form)` to put its widgets inside it.
+
+        Tkinter frames cannot scroll by themselves, so the usual trick is:
+        a Canvas (which CAN scroll) holds a Frame (the "form") as a single
+        embedded window, and a Scrollbar drives the Canvas.
+        """
+        C      = self._colors
+        canvas = tk.Canvas(self, bg=C["BG"], highlightthickness=0)
+        vsb    = ttk.Scrollbar(self, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=vsb.set)
+        vsb.pack(side="right", fill="y")
+        canvas.pack(fill="both", expand=True)
+
+        form = tk.Frame(canvas, bg=C["BG"])
+        win  = canvas.create_window((0, 0), window=form, anchor="nw")
+        # Whenever the form's size changes, tell the canvas how far it may scroll.
+        form.bind("<Configure>",
+                  lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        # Keep the form exactly as wide as the canvas so it fills the window.
+        canvas.bind("<Configure>",
+                    lambda e: canvas.itemconfig(win, width=e.width))
+        self._canvas = canvas
+        bind_mousewheel(canvas, self._on_mousewheel)
+        self._build_form(form)
+
+
+class ModalDialogMixin:
+    """Adds the shared pop-up dialog skeleton used by every editor tab."""
+
+    # Smallest width (in pixels) a dialog may have. A tab whose dialogs need
+    # a different width just sets its own value, e.g. `_DIALOG_MIN_WIDTH = 420`.
+    _DIALOG_MIN_WIDTH = 480
+
+    def _make_dialog(self, title, width=None):
+        """
+        Create and return a modal pop-up window (a "dialog").
+
+        transient() keeps the dialog stacked above the main window.
+        grab_set() makes it modal — all keyboard and mouse events go to this
+        dialog until it is closed, so the user cannot click behind it.
+        The caller adds content widgets and then calls
+        self.wait_window(dlg) to pause until the dialog closes.
+
+        Parameters:
+            title - Dialog window title
+            width - Minimum window width in pixels (default: the tab's
+                    `_DIALOG_MIN_WIDTH`). Height shrinks/grows to fit content.
+
+        Returns:
+            A configured tk.Toplevel ready to receive content widgets.
+        """
+        if width is None:
+            width = self._DIALOG_MIN_WIDTH
+        C   = self._colors
+        dlg = tk.Toplevel(self)
+        dlg.title(title)
+        dlg.configure(bg=C["BG"])
+        dlg.resizable(False, False)
+        dlg.transient(self)
+        dlg.grab_set()
+        dlg.minsize(width, 10)
+        # usability_review.md — Escape always means Cancel.
+        dlg.bind("<Escape>", lambda _e: dlg.destroy())
+        return dlg
+
+
+class DialogFieldsMixin(ModalDialogMixin):
+    """
+    Adds the label+input row builders and OK/Cancel buttons used by the
+    Assessment Plan, Assessment Results and POA&M dialogs. Each field helper
+    places a label in column 0 and its input in column 1 of a grid row.
+    """
+
+    def _dlg_field(self, parent, label, row_idx, width=36, default=""):
+        """Add a label + single-line text box. Returns its StringVar."""
+        C = self._colors
+        tk.Label(parent, text=label, bg=C["BG"], fg=C["SUBTEXT"],
+                 font=("Helvetica", 10), anchor="w",
+                 ).grid(row=row_idx, column=0, sticky="w", padx=12, pady=4)
+        v = tk.StringVar(value=default)
+        tk.Entry(parent, textvariable=v,
+                 bg=C["CARD_BG"], fg=C["TEXT"], insertbackground=C["TEXT"],
+                 relief="flat", font=("Helvetica", 10), width=width,
+                 highlightthickness=1, highlightbackground=C["HEADER_BG"],
+                 ).grid(row=row_idx, column=1, sticky="ew", padx=(0, 12), pady=4)
+        return v
+
+    def _dlg_combo(self, parent, label, row_idx, values, default=""):
+        """Add a label + drop-down list (pick-only). Returns its StringVar."""
+        C = self._colors
+        tk.Label(parent, text=label, bg=C["BG"], fg=C["SUBTEXT"],
+                 font=("Helvetica", 10), anchor="w",
+                 ).grid(row=row_idx, column=0, sticky="w", padx=12, pady=4)
+        v = tk.StringVar(value=default)
+        ttk.Combobox(parent, textvariable=v, values=values,
+                     state="readonly", width=30,
+                     ).grid(row=row_idx, column=1, sticky="w",
+                            padx=(0, 12), pady=4)
+        return v
+
+    def _dlg_text(self, parent, label, row_idx, height=3):
+        """Add a label + multi-line text box. Returns the Text widget itself."""
+        C = self._colors
+        tk.Label(parent, text=label, bg=C["BG"], fg=C["SUBTEXT"],
+                 font=("Helvetica", 10), anchor="nw",
+                 ).grid(row=row_idx, column=0, sticky="nw", padx=12, pady=4)
+        t = tk.Text(parent,
+                    bg=C["CARD_BG"], fg=C["TEXT"], insertbackground=C["TEXT"],
+                    relief="flat", font=("Helvetica", 10), height=height,
+                    wrap="word", padx=6, pady=4,
+                    highlightthickness=1, highlightbackground=C["HEADER_BG"])
+        t.grid(row=row_idx, column=1, sticky="ew", padx=(0, 12), pady=4)
+        return t
+
+    def _ok_cancel(self, dlg, ok_cmd):
+        """Add the OK / Cancel button row to the bottom of a dialog."""
+        C    = self._colors
+        brow = tk.Frame(dlg, bg=C["BG"])
+        brow.pack(fill="x", pady=(4, 12), padx=12)
+        tk.Button(brow, text="OK", command=ok_cmd,
+                  bg=C["GREEN_BG"], fg=C["BUTTON_TEXT"], font=("Helvetica", 10),
+                  relief="flat", padx=16, pady=4, cursor="hand2",
+                  ).pack(side="left")
+        tk.Button(brow, text="Cancel", command=dlg.destroy,
+                  bg=C["SECONDARY_BG"], fg=C["BUTTON_TEXT"], font=("Helvetica", 10),
+                  relief="flat", padx=12, pady=4, cursor="hand2",
+                  ).pack(side="left", padx=8)

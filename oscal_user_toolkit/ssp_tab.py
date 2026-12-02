@@ -42,7 +42,7 @@ from .models import (
     DEFAULT_OSCAL_VERSION,
 )
 from .component_tab import COMMON_PROTOCOLS  # Shared protocol name list (Section 4 data flow links)
-from .tab_utils import is_tab_active, bind_mousewheel
+from .tab_utils import ModalDialogMixin, MousewheelScrollMixin, bind_mousewheel
 
 
 # =============================================================================
@@ -96,7 +96,7 @@ CIA_IMPACT_OPTIONS = [
 ]
 
 
-class SSPTab(tk.Frame):
+class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
     """
     A self-contained SSP editor panel.
 
@@ -111,6 +111,9 @@ class SSPTab(tk.Frame):
         8. System Components (table + import)
         9. Control Implementations (control list + by-component entries)
     """
+
+    # Default minimum width (pixels) of this tab's pop-up dialogs.
+    _DIALOG_MIN_WIDTH = 420
 
     def __init__(self, parent, colors, get_profile, get_catalog, set_status,
                  get_components=None, get_oscal_version=None, open_profile=None,
@@ -385,22 +388,6 @@ class SSPTab(tk.Frame):
 
         # Now build all the form sections inside the inner frame
         self._build_form(form)
-
-    def _on_mousewheel(self, event):
-        """
-        Scroll the form canvas when the user rolls the mouse wheel, but only
-        when the SSP tab is the currently selected one.
-
-        bind_all means this fires regardless of which tab is visible, so we
-        use is_tab_active(), which walks up through any nested Notebook
-        grouping (see app.py's Data/System Overview/Audit tabs), not just
-        the immediate parent's selection.
-        """
-        try:
-            if is_tab_active(self):
-                self._canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
-        except tk.TclError:
-            pass   # Canvas destroyed/not ready — see SECURE_CODING.md #2
 
     # =========================================================================
     # FORM BUILDING
@@ -1519,28 +1506,6 @@ class SSPTab(tk.Frame):
 
         # Return the populated result dict, or None if Cancel was clicked
         return result if result else None
-
-    def _make_dialog(self, title, width=420):
-        """
-        Create and return a modal Toplevel dialog (same skeleton used by
-        ComponentTab and CapabilityTab).
-
-        The caller adds its own content widgets, then calls self.wait_window(dlg)
-        to block until the dialog closes. grab_set makes the dialog modal;
-        transient keeps it above its parent. The height snaps to its content
-        once widgets are packed.
-        """
-        C   = self._colors
-        dlg = tk.Toplevel(self)
-        dlg.title(title)
-        dlg.configure(bg=C["BG"])
-        dlg.resizable(False, False)
-        dlg.transient(self)
-        dlg.grab_set()
-        dlg.minsize(width, 10)   # enforce minimum width; height auto-sizes to content
-        # usability_review.md — Escape always means Cancel.
-        dlg.bind("<Escape>", lambda _e: dlg.destroy())
-        return dlg
 
     # =========================================================================
     # SECTION 8 — SYSTEM COMPONENT METHODS

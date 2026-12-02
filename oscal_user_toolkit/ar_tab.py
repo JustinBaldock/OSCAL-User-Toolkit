@@ -39,7 +39,7 @@ from .models import (
     RISK_STATUSES, REMEDIATION_LIFECYCLES,
     FINDING_STATUS_STATES, FINDING_STATUS_REASONS,
 )
-from .tab_utils import is_tab_active, bind_mousewheel
+from .tab_utils import DialogFieldsMixin, ScrollableFormMixin
 
 # IMPL_STATUS_VALUES is specific to AR (not shared with POA&M) so it stays here.
 IMPL_STATUS_VALUES = [
@@ -47,7 +47,7 @@ IMPL_STATUS_VALUES = [
 ]
 
 
-class ARTab(tk.Frame):
+class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     """
     Self-contained OSCAL Assessment Results editor panel.
 
@@ -167,31 +167,6 @@ class ARTab(tk.Frame):
             font=("Helvetica", 10, "italic"),
         )
         self._status_lbl.pack(side="right", padx=16)
-
-    def _build_canvas(self):
-        C      = self._colors
-        canvas = tk.Canvas(self, bg=C["BG"], highlightthickness=0)
-        vsb    = ttk.Scrollbar(self, orient="vertical", command=canvas.yview)
-        canvas.configure(yscrollcommand=vsb.set)
-        vsb.pack(side="right", fill="y")
-        canvas.pack(fill="both", expand=True)
-
-        form = tk.Frame(canvas, bg=C["BG"])
-        win  = canvas.create_window((0, 0), window=form, anchor="nw")
-        form.bind("<Configure>",
-                  lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.bind("<Configure>",
-                    lambda e: canvas.itemconfig(win, width=e.width))
-        self._canvas = canvas
-        bind_mousewheel(canvas, self._on_mousewheel)
-        self._build_form(form)
-
-    def _on_mousewheel(self, event):
-        try:
-            if is_tab_active(self):
-                self._canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
-        except tk.TclError:
-            pass   # Canvas destroyed/not ready — see SECURE_CODING.md #2
 
     # =========================================================================
     # FORM
@@ -1138,70 +1113,6 @@ class ARTab(tk.Frame):
     # =========================================================================
     # DIALOG HELPERS
     # =========================================================================
-
-    def _make_dialog(self, title, width=480):
-        C   = self._colors
-        dlg = tk.Toplevel(self)
-        dlg.title(title)
-        dlg.configure(bg=C["BG"])
-        dlg.resizable(False, False)
-        dlg.transient(self)
-        dlg.grab_set()
-        dlg.minsize(width, 10)
-        # usability_review.md — Escape always means Cancel.
-        dlg.bind("<Escape>", lambda _e: dlg.destroy())
-        return dlg
-
-    def _dlg_field(self, parent, label, row_idx, width=36, default=""):
-        C = self._colors
-        tk.Label(parent, text=label, bg=C["BG"], fg=C["SUBTEXT"],
-                 font=("Helvetica", 10), anchor="w",
-                 ).grid(row=row_idx, column=0, sticky="w", padx=12, pady=4)
-        v = tk.StringVar(value=default)
-        tk.Entry(parent, textvariable=v,
-                 bg=C["CARD_BG"], fg=C["TEXT"], insertbackground=C["TEXT"],
-                 relief="flat", font=("Helvetica", 10), width=width,
-                 highlightthickness=1, highlightbackground=C["HEADER_BG"],
-                 ).grid(row=row_idx, column=1, sticky="ew", padx=(0, 12), pady=4)
-        return v
-
-    def _dlg_combo(self, parent, label, row_idx, values, default=""):
-        C = self._colors
-        tk.Label(parent, text=label, bg=C["BG"], fg=C["SUBTEXT"],
-                 font=("Helvetica", 10), anchor="w",
-                 ).grid(row=row_idx, column=0, sticky="w", padx=12, pady=4)
-        v = tk.StringVar(value=default)
-        ttk.Combobox(parent, textvariable=v, values=values,
-                     state="readonly", width=30,
-                     ).grid(row=row_idx, column=1, sticky="w",
-                            padx=(0, 12), pady=4)
-        return v
-
-    def _dlg_text(self, parent, label, row_idx, height=3):
-        C = self._colors
-        tk.Label(parent, text=label, bg=C["BG"], fg=C["SUBTEXT"],
-                 font=("Helvetica", 10), anchor="nw",
-                 ).grid(row=row_idx, column=0, sticky="nw", padx=12, pady=4)
-        t = tk.Text(parent,
-                    bg=C["CARD_BG"], fg=C["TEXT"], insertbackground=C["TEXT"],
-                    relief="flat", font=("Helvetica", 10), height=height,
-                    wrap="word", padx=6, pady=4,
-                    highlightthickness=1, highlightbackground=C["HEADER_BG"])
-        t.grid(row=row_idx, column=1, sticky="ew", padx=(0, 12), pady=4)
-        return t
-
-    def _ok_cancel(self, dlg, ok_cmd):
-        C    = self._colors
-        brow = tk.Frame(dlg, bg=C["BG"])
-        brow.pack(fill="x", pady=(4, 12), padx=12)
-        tk.Button(brow, text="OK", command=ok_cmd,
-                  bg=C["GREEN_BG"], fg=C["BUTTON_TEXT"], font=("Helvetica", 10),
-                  relief="flat", padx=16, pady=4, cursor="hand2",
-                  ).pack(side="left")
-        tk.Button(brow, text="Cancel", command=dlg.destroy,
-                  bg=C["SECONDARY_BG"], fg=C["BUTTON_TEXT"], font=("Helvetica", 10),
-                  relief="flat", padx=12, pady=4, cursor="hand2",
-                  ).pack(side="left", padx=8)
 
     # =========================================================================
     # FILE BROWSE

@@ -31,13 +31,13 @@ from .models import (
     RISK_STATUSES, REMEDIATION_LIFECYCLES,
     FINDING_STATUS_STATES, FINDING_STATUS_REASONS,
 )
-from .tab_utils import is_tab_active, bind_mousewheel
+from .tab_utils import DialogFieldsMixin, ScrollableFormMixin
 
 # FINDING_TARGET_TYPES is specific to POA&M (not shared with AR) so it stays here.
 FINDING_TARGET_TYPES = ["statement-id", "objective-id"]
 
 
-class POAMTab(tk.Frame):
+class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     """
     A self-contained OSCAL POA&M editor panel.
 
@@ -157,51 +157,6 @@ class POAMTab(tk.Frame):
             font=("Helvetica", 10, "italic"),
         )
         self._status_lbl.pack(side="right", padx=16)
-
-    def _build_canvas(self):
-        """
-        Create the scrollable canvas that contains the entire POA&M form.
-
-        tkinter has no native scrollable Frame, so the standard approach is:
-          1. Create a Canvas (which supports scrolling natively).
-          2. Embed a plain Frame inside it via create_window().
-          3. Bind <Configure> events to keep the scroll region and frame
-             width in sync as the window resizes.
-        """
-        C      = self._colors
-        canvas = tk.Canvas(self, bg=C["BG"], highlightthickness=0)
-        vsb    = ttk.Scrollbar(self, orient="vertical", command=canvas.yview)
-        canvas.configure(yscrollcommand=vsb.set)
-        vsb.pack(side="right", fill="y")
-        canvas.pack(fill="both", expand=True)
-
-        form = tk.Frame(canvas, bg=C["BG"])
-        win  = canvas.create_window((0, 0), window=form, anchor="nw")
-        # Whenever the inner form grows taller, update the scrollable region
-        form.bind("<Configure>",
-                  lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-        # Whenever the canvas (window) is resized, stretch the form to match
-        canvas.bind("<Configure>",
-                    lambda e: canvas.itemconfig(win, width=e.width))
-        self._canvas = canvas
-        bind_mousewheel(canvas, self._on_mousewheel)
-        self._build_form(form)
-
-    def _on_mousewheel(self, event):
-        """
-        Scroll the canvas on mouse-wheel, but only when this tab is active.
-
-        bind_all("<MouseWheel>") fires on every tab in the notebook, so without
-        this guard, scrolling on any tab would also scroll this canvas.
-        is_tab_active() walks up through any nested Notebook grouping (see
-        app.py's Data/System Overview/Audit tabs), not just the immediate
-        parent's selection, to confirm this tab is the one being viewed.
-        """
-        try:
-            if is_tab_active(self):
-                self._canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
-        except tk.TclError:
-            pass   # Canvas destroyed/not ready — see SECURE_CODING.md #2
 
     # =========================================================================
     # FORM
@@ -454,91 +409,6 @@ class POAMTab(tk.Frame):
     # =========================================================================
     # DIALOG HELPER
     # =========================================================================
-
-    def _make_dialog(self, title, width=480):
-        """
-        Create and return a modal Toplevel dialog window.
-
-        transient() keeps the dialog stacked above the main window.
-        grab_set() makes it modal — all keyboard and mouse events are routed
-        exclusively to this dialog until it is closed, preventing the user from
-        clicking behind it.  The caller adds content widgets and then calls
-        self.wait_window(dlg) to block until the dialog closes.
-
-        Parameters:
-            title - Dialog window title
-            width - Minimum window width in pixels
-
-        Returns:
-            A configured tk.Toplevel ready to receive content widgets.
-        """
-        C   = self._colors
-        dlg = tk.Toplevel(self)
-        dlg.title(title)
-        dlg.configure(bg=C["BG"])
-        dlg.resizable(False, False)
-        dlg.transient(self)
-        dlg.grab_set()
-        dlg.minsize(width, 10)
-        # usability_review.md — Escape always means Cancel.
-        dlg.bind("<Escape>", lambda _e: dlg.destroy())
-        return dlg
-
-    def _dlg_field(self, parent, label, row_idx, width=40, default=""):
-        """Add a label+entry pair to a dialog grid. Returns the StringVar."""
-        C = self._colors
-        tk.Label(parent, text=label, bg=C["BG"], fg=C["SUBTEXT"],
-                 font=("Helvetica", 10), anchor="w",
-                 ).grid(row=row_idx, column=0, sticky="w", padx=12, pady=4)
-        v = tk.StringVar(value=default)
-        tk.Entry(parent, textvariable=v,
-                 bg=C["CARD_BG"], fg=C["TEXT"], insertbackground=C["TEXT"],
-                 relief="flat", font=("Helvetica", 10), width=width,
-                 highlightthickness=1, highlightbackground=C["HEADER_BG"],
-                 ).grid(row=row_idx, column=1, sticky="ew", padx=(0, 12), pady=4)
-        return v
-
-    def _dlg_combo(self, parent, label, row_idx, values, default=""):
-        """Add a label+combobox pair to a dialog grid. Returns the StringVar."""
-        C = self._colors
-        tk.Label(parent, text=label, bg=C["BG"], fg=C["SUBTEXT"],
-                 font=("Helvetica", 10), anchor="w",
-                 ).grid(row=row_idx, column=0, sticky="w", padx=12, pady=4)
-        v = tk.StringVar(value=default)
-        ttk.Combobox(parent, textvariable=v, values=values,
-                     state="readonly", width=30,
-                     ).grid(row=row_idx, column=1, sticky="w",
-                            padx=(0, 12), pady=4)
-        return v
-
-    def _dlg_text(self, parent, label, row_idx, height=3):
-        """Add a label+Text area to a dialog grid. Returns the Text widget."""
-        C = self._colors
-        tk.Label(parent, text=label, bg=C["BG"], fg=C["SUBTEXT"],
-                 font=("Helvetica", 10), anchor="nw",
-                 ).grid(row=row_idx, column=0, sticky="nw", padx=12, pady=4)
-        t = tk.Text(parent,
-                    bg=C["CARD_BG"], fg=C["TEXT"], insertbackground=C["TEXT"],
-                    relief="flat", font=("Helvetica", 10), height=height,
-                    wrap="word", padx=6, pady=4,
-                    highlightthickness=1, highlightbackground=C["HEADER_BG"],
-                    )
-        t.grid(row=row_idx, column=1, sticky="ew", padx=(0, 12), pady=4)
-        return t
-
-    def _ok_cancel(self, dlg, ok_cmd):
-        """Add OK / Cancel button row at the bottom of a dialog."""
-        C    = self._colors
-        brow = tk.Frame(dlg, bg=C["BG"])
-        brow.pack(fill="x", pady=(4, 12), padx=12)
-        tk.Button(brow, text="OK", command=ok_cmd,
-                  bg=C["GREEN_BG"], fg=C["BUTTON_TEXT"], font=("Helvetica", 10),
-                  relief="flat", padx=16, pady=4, cursor="hand2",
-                  ).pack(side="left")
-        tk.Button(brow, text="Cancel", command=dlg.destroy,
-                  bg=C["SECONDARY_BG"], fg=C["BUTTON_TEXT"], font=("Helvetica", 10),
-                  relief="flat", padx=12, pady=4, cursor="hand2",
-                  ).pack(side="left", padx=8)
 
     # =========================================================================
     # OBSERVATION CRUD

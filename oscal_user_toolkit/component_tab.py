@@ -46,7 +46,7 @@ from pathlib import Path
 from .models import (new_uuid, now_iso, build_component_oscal_entry,
                      refresh_ctrl_list, get_source_href, get_profile_controls,
                      safe_filename_component, validate_oscal_file)
-from .tab_utils import is_tab_active, attach_tooltip, make_collapsible, bind_mousewheel
+from .tab_utils import ModalDialogMixin, attach_tooltip, bind_mousewheel, is_tab_active, make_collapsible
 
 # =============================================================================
 # CONSTANTS — Allowed values from the OSCAL Component schema
@@ -123,7 +123,7 @@ DOT_DONE  = "●"   # Filled circle — response has been written
 DOT_EMPTY = "○"   # Empty circle  — no response yet
 
 
-class ComponentTab(tk.Frame):
+class ComponentTab(ModalDialogMixin, tk.Frame):
     """
     A self-contained OSCAL Component Definition editor panel.
 
@@ -134,6 +134,9 @@ class ComponentTab(tk.Frame):
                 LEFT   — Component list + Add/Delete buttons
                 RIGHT  — Scrollable component editing form (8 sections)
     """
+
+    # Default minimum width (pixels) of this tab's pop-up dialogs.
+    _DIALOG_MIN_WIDTH = 400
 
     def __init__(self, parent, colors, get_catalog, get_profile, set_status,
                  get_oscal_version=None, get_oscal_versions=None,
@@ -2514,49 +2517,6 @@ class ComponentTab(tk.Frame):
     # =========================================================================
     # PROPERTY AND ROLE DIALOGS
     # =========================================================================
-
-    def _make_dialog(self, title, width=400):
-        """
-        Create and return a modal Toplevel dialog centred over the app window.
-
-        This is the shared skeleton used by _property_dialog, _role_dialog,
-        and any other dialogs in this tab. It handles the boilerplate that
-        would otherwise be copy-pasted into every dialog method:
-          - Creating the Toplevel window
-          - Setting its background colour
-          - Making it modal (grab_set blocks input to all other windows)
-          - Making it non-resizable
-
-        The caller is responsible for:
-          - Adding content widgets to the returned window
-          - Calling dlg.destroy() when done (usually in an _ok() closure)
-          - Calling self.wait_window(dlg) to block until the user closes it
-
-        Parameters:
-            title - The dialog window title
-            width - Window width in pixels (height auto-adjusts to content)
-
-        Returns:
-            A configured tk.Toplevel instance ready for content to be added.
-        """
-        C   = self._colors
-        dlg = tk.Toplevel(self)
-        dlg.title(title)
-        dlg.configure(bg=C["BG"])
-        dlg.resizable(False, False)
-        # transient keeps the dialog on top of its parent window even when
-        # the parent is clicked — prevents the dialog from disappearing behind
-        dlg.transient(self)
-        # grab_set makes the dialog modal: all mouse/keyboard input is directed
-        # to this dialog until it is closed. Without this, the user could keep
-        # clicking the main window while the dialog is open.
-        dlg.grab_set()
-        dlg.minsize(width, 10)   # enforce minimum width; height auto-sizes to content
-        # usability_review.md — Escape always means Cancel, regardless of
-        # what this particular dialog does, so it's safe to bind here once
-        # rather than needing every dialog method to do it individually.
-        dlg.bind("<Escape>", lambda _e: dlg.destroy())
-        return dlg
 
     def _dialog(self, title, fields):
         """
