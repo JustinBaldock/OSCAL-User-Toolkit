@@ -78,6 +78,11 @@ class DataSourcesTab(tk.Frame):
     # =========================================================================
 
     def _build(self):
+        """
+        Create every widget on this tab: the title, the "currently loaded" status card,
+        and the two side-by-side Catalogs / Profiles lists. Called once when the tab
+        is created and again after a dark/light theme change.
+        """
         C = self._colors
         tk.Label(
             self, text="📚  Data Sources",
@@ -211,12 +216,21 @@ class DataSourcesTab(tk.Frame):
         return (library / name) if library else None
 
     def _refresh_catalog_list(self):
+        """Re-read the Library's catalogs/ folder and refill the Catalogs list."""
         self._populate_tree(self._catalog_tree, self._library_subfolder("catalogs"), "catalog")
 
     def _refresh_profile_list(self):
+        """Re-read the Library's profiles/ folder and refill the Profiles list."""
         self._populate_tree(self._profile_tree, self._library_subfolder("profiles"), "profile")
 
     def _populate_tree(self, tree, folder, top_key):
+        """
+        Empty `tree`, then add one row per .json file found in `folder`.
+
+        `top_key` is the OSCAL document type ("catalog" or "profile"); it tells
+        _describe_json_file() where to look for the title. Does nothing if the
+        folder is missing (for example, no Library folder is configured).
+        """
         tree.delete(*tree.get_children())
         if not folder or not folder.is_dir():
             return
@@ -224,6 +238,11 @@ class DataSourcesTab(tk.Frame):
             tree.insert("", "end", iid=str(path), values=(self._describe_json_file(path, top_key),))
 
     def _refresh_current_labels(self):
+        """
+        Update the status card at the top: which Library folder is in use, and
+        which catalog/profile is loaded right now. The Clear Profile button is
+        only clickable while a profile is actually loaded.
+        """
         C = self._colors
         library = self._get_library_path()
         self._library_lbl.config(
@@ -250,6 +269,7 @@ class DataSourcesTab(tk.Frame):
     # =========================================================================
 
     def _on_load_catalog(self):
+        """Button handler: load the catalog row that is selected in the list."""
         sel = self._catalog_tree.selection()
         if not sel:
             return
@@ -257,6 +277,7 @@ class DataSourcesTab(tk.Frame):
         self.refresh()
 
     def _on_load_profile(self):
+        """Button handler: load the profile row that is selected in the list."""
         sel = self._profile_tree.selection()
         if not sel:
             return
@@ -264,13 +285,16 @@ class DataSourcesTab(tk.Frame):
         self.refresh()
 
     def _on_browse_catalog(self):
+        """Button handler: let the user pick a catalog file from anywhere on disk."""
         self._open_catalog()   # path=None triggers app.py's own file dialog
         self.refresh()
 
     def _on_browse_profile(self):
+        """Button handler: let the user pick a profile file from anywhere on disk."""
         self._open_profile()
         self.refresh()
 
     def _on_clear_profile(self):
+        """Button handler: unload the current profile (the catalog stays loaded)."""
         self._clear_profile()
         self.refresh()

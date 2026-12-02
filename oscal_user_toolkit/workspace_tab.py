@@ -191,6 +191,11 @@ class WorkspaceTab(tk.Frame):
     # =========================================================================
 
     def _build(self):
+        """
+        Create the whole Workspace tab: the header (title, theme toggle, Open/Save/New
+        Workspace buttons), then a scrollable body holding the "Getting started" card
+        and one explanatory card for every tab in TAB_INFO.
+        """
         C = self._colors
 
         # ── Header ───────────────────────────────────────────────────────────
@@ -291,9 +296,11 @@ class WorkspaceTab(tk.Frame):
         body_id = canvas.create_window((0, 0), window=body, anchor="nw")
 
         def _on_body_configure(_event=None):
+            """Whenever the inner page changes size, tell the Canvas how far it can scroll."""
             canvas.configure(scrollregion=canvas.bbox("all"))
 
         def _on_canvas_configure(event):
+            """Keep the inner page exactly as wide as the Canvas."""
             # Keep the inner frame's width matched to the canvas so labels
             # can word-wrap correctly instead of growing off to the right.
             canvas.itemconfigure(body_id, width=event.width)
@@ -359,6 +366,12 @@ class WorkspaceTab(tk.Frame):
         tk.Frame(body, bg=C["BG"], height=12).pack(fill="x")
 
     def _build_tab_card(self, parent, info):
+        """
+        Add one card to the page describing a single tab: its icon and name, a badge
+        showing what must be loaded first (or "no prerequisites"), and a description.
+
+        `info` is one entry from the TAB_INFO list at the top of this file.
+        """
         C = self._colors
         card = tk.Frame(
             parent, bg=C["CARD_BG"],

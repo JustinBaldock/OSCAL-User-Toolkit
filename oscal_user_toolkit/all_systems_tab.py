@@ -53,6 +53,11 @@ class AllSystemsTab(tk.Frame):
     # =========================================================================
 
     def _build(self):
+        """
+        Create this tab's widgets: the title, the Refresh toolbar, the organisation-wide
+        totals strip, and the per-system table (one row per system folder).
+        Finishes by calling refresh() to fill them with real data.
+        """
         C = self._colors
         tk.Label(
             self, text="🌐  All Systems",

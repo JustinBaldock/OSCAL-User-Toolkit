@@ -12,10 +12,10 @@ import tkinter as tk
 from tkinter import ttk
 from datetime import date, datetime
 
-from .tab_utils import is_tab_active, bind_mousewheel
+from .tab_utils import MousewheelScrollMixin, bind_mousewheel
 
 
-class DashboardTab(tk.Frame):
+class DashboardTab(MousewheelScrollMixin, tk.Frame):
     """Read-only authorization dashboard that aggregates all open documents."""
 
     def __init__(self, parent, colors,
@@ -34,6 +34,10 @@ class DashboardTab(tk.Frame):
         self._build()
 
     def _build(self):
+        """
+        Create the three parts of the dashboard, top to bottom: the toolbar, the
+        scrollable area, and the (initially empty) summary cards inside it.
+        """
         self._build_toolbar()
         self._build_scroll_area()
         self._build_cards()
@@ -56,6 +60,10 @@ class DashboardTab(tk.Frame):
     # =========================================================================
 
     def _build_toolbar(self):
+        """
+        Build the strip along the top: the Refresh button, a short explanation,
+        and the "Last refreshed" time on the right.
+        """
         C  = self._colors
         tb = tk.Frame(self, bg=C["CARD_BG"], height=52)
         tb.pack(fill="x", side="top")
@@ -86,6 +94,11 @@ class DashboardTab(tk.Frame):
         self._refreshed_lbl.pack(side="right", padx=16)
 
     def _build_scroll_area(self):
+        """
+        Make the page scrollable. Tkinter frames cannot scroll on their own, so a
+        Canvas (which can) holds one big inner Frame (self._inner) that all the
+        cards are placed in; a Scrollbar then drives the Canvas.
+        """
         C = self._colors
         container = tk.Frame(self, bg=C["BG"])
         container.pack(fill="both", expand=True)
@@ -110,25 +123,20 @@ class DashboardTab(tk.Frame):
 
         self._canvas = canvas
 
-    def _on_mousewheel(self, event):
-        try:
-            if is_tab_active(self):
-                self._canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
-        except tk.TclError:
-            pass   # Canvas destroyed/not ready — see SECURE_CODING.md #2
-
     def _build_cards(self):
         """Create all card frames (empty on first load, populated by refresh)."""
         C = self._colors
         pad = {"padx": 18, "pady": 8}
 
         def section_label(text):
+            """Add a small grey heading (for example "SYSTEM") above a group of cards."""
             tk.Label(self._inner, text=text,
                      bg=C["BG"], fg=C["SUBTEXT"],
                      font=("Helvetica", 10, "bold")).pack(
                 anchor="w", padx=18, pady=(14, 2))
 
         def card(parent):
+            """Create an empty bordered frame to hold one dashboard card."""
             f = tk.Frame(parent, bg=C["CARD_BG"],
                          highlightthickness=1,
                          highlightbackground=C["HEADER_BG"])
@@ -213,10 +221,12 @@ class DashboardTab(tk.Frame):
     # =========================================================================
 
     def _clear(self, frame):
+        """Delete every widget inside `frame` so it can be filled again from scratch."""
         for w in frame.winfo_children():
             w.destroy()
 
     def _heading(self, parent, text, color=None):
+        """Add a bold card title (for example "Risk Status") to the top of a card."""
         C = self._colors
         tk.Label(parent, text=text,
                  bg=C["CARD_BG"], fg=color or C["TEXT"],
@@ -224,6 +234,7 @@ class DashboardTab(tk.Frame):
                  ).pack(anchor="w", padx=14, pady=(10, 4))
 
     def _row(self, parent, label, value, value_color=None):
+        """Add one "Label ........ value" line to a card. Empty values show as an em dash (—)."""
         C = self._colors
         row = tk.Frame(parent, bg=C["CARD_BG"])
         row.pack(fill="x", padx=14, pady=2)
@@ -237,6 +248,7 @@ class DashboardTab(tk.Frame):
                  ).pack(side="left")
 
     def _divider(self, parent):
+        """Add a thin horizontal line to separate groups of rows inside a card."""
         C = self._colors
         tk.Frame(parent, bg=C["HEADER_BG"], height=1).pack(
             fill="x", padx=14, pady=6)
@@ -256,11 +268,17 @@ class DashboardTab(tk.Frame):
                  ).pack(side="left")
 
     def _bottom_pad(self, parent):
+        """Add a little empty space under the last row so text isn't touching the card edge."""
         tk.Frame(parent, bg=self._colors["CARD_BG"], height=10).pack()
 
     # ── System card ───────────────────────────────────────────────────────────
 
     def _populate_system(self, ssp, ap, ar):
+        """
+        Fill the System card: name, ID, version and baseline of the open SSP,
+        plus the titles of the open Assessment Results and Assessment Plan.
+        Shows "No SSP loaded" if nothing is open.
+        """
         self._clear(self._sys_card)
         self._heading(self._sys_card, "🏢  System Identity")
 
@@ -281,6 +299,11 @@ class DashboardTab(tk.Frame):
     # ── Assessment card ───────────────────────────────────────────────────────
 
     def _populate_assessment(self, ap, ar):
+        """
+        Fill the Assessment card with the assessment's start and end dates and how
+        long ago it finished. The age is colour-coded: green up to 180 days, yellow
+        up to a year, red after that.
+        """
         C = self._colors
         self._clear(self._assess_card)
         self._heading(self._assess_card, "📋  Assessment Currency")
@@ -318,6 +341,14 @@ class DashboardTab(tk.Frame):
     # ── Compliance card ───────────────────────────────────────────────────────
 
     def _populate_compliance(self, ar_findings, poam_finds):
+        """
+        Fill the Compliance card: how many findings are satisfied vs not-satisfied,
+        as counts and percentages, plus a list of the failing control IDs.
+
+        Findings come from the Assessment Results if any are loaded, otherwise from
+        the POA&M. A finding's state can be stored at the top level or nested under
+        `target`, so both places are checked.
+        """
         C = self._colors
         self._clear(self._comply_card)
         self._heading(self._comply_card, "✅  Compliance Posture")
@@ -369,6 +400,11 @@ class DashboardTab(tk.Frame):
     # ── Risks card ────────────────────────────────────────────────────────────
 
     def _populate_risks(self, ar_risks, poam_risks):
+        """
+        Fill the Risk card with a count of risks in each lifecycle state (open,
+        investigating, remediating, ...). Uses Assessment Results risks if there
+        are any, otherwise the POA&M's.
+        """
         C = self._colors
         self._clear(self._risk_card)
         self._heading(self._risk_card, "⚠  Risk Status")
@@ -404,6 +440,11 @@ class DashboardTab(tk.Frame):
     # ── POA&M card ────────────────────────────────────────────────────────────
 
     def _populate_poam(self, items):
+        """
+        Fill the POA&M card by splitting items into three groups: overdue (the
+        scheduled completion date has passed), no date set, and on track (all the
+        rest).
+        """
         C = self._colors
         self._clear(self._poam_card)
         self._heading(self._poam_card, "📋  POA&M Health")
@@ -443,6 +484,10 @@ class DashboardTab(tk.Frame):
     # ── Observations card ─────────────────────────────────────────────────────
 
     def _populate_observations(self, ar_obs, poam_obs):
+        """
+        Fill the Observations card with the total, a count per assessment method
+        (EXAMINE / INTERVIEW / TEST) and a count per observation type.
+        """
         C = self._colors
         self._clear(self._obs_card)
         self._heading(self._obs_card, "🔍  Observations")
@@ -470,6 +515,7 @@ class DashboardTab(tk.Frame):
         right.grid(row=0, column=1, sticky="nw")
 
         def mini_row(parent, label, val):
+            """Add one compact "count  label" line to the Observations card."""
             row = tk.Frame(parent, bg=C["CARD_BG"])
             row.pack(anchor="w", pady=1)
             tk.Label(row, text=str(val),
