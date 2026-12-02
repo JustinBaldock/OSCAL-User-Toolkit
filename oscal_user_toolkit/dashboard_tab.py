@@ -24,6 +24,16 @@ class DashboardTab(MousewheelScrollMixin, tk.Frame):
                  get_ar_tab=None,
                  get_poam_tab=None,
                  **kwargs):
+        """
+        Create the Dashboard tab.
+
+        Parameters:
+            parent   - The ttk.Notebook this tab lives inside
+            colors   - Shared colour dictionary from app.py
+            get_*_tab - Callback functions that return the SSP, Assessment Plan,
+                        Assessment Results and POA&M editor tabs. The dashboard reads
+                        its numbers from those live tabs, so it needs no data of its own.
+        """
         super().__init__(parent, bg=colors["BG"], **kwargs)
         self._colors       = colors
         self._get_ssp_tab  = get_ssp_tab  or (lambda: None)
@@ -113,6 +123,10 @@ class DashboardTab(MousewheelScrollMixin, tk.Frame):
         self._inner_id = canvas.create_window((0, 0), window=self._inner, anchor="nw")
 
         def _on_configure(event):
+            """
+            Whenever the canvas is resized, update the scroll area and make the inner
+            page exactly as wide as the canvas.
+            """
             canvas.configure(scrollregion=canvas.bbox("all"))
             canvas.itemconfig(self._inner_id, width=event.width)
 

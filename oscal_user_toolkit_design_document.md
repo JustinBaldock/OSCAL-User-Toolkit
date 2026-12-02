@@ -1178,6 +1178,18 @@ Separately, the plain caption/link/description dialog used by *every* diagram ta
 
 **Resizable hint boxes across the whole SSP Editor.** A sweep of every hint/description `tk.Label` in the SSP Editor's main scrollable form (Sections 1–12) found most still used either no wrap or a fixed pixel `wraplength`, both of which clip or overflow when the window is resized — the technique already used for Section 10's protocol hint (§10.x, added earlier this release) wasn't applied consistently elsewhere. Consolidated into one shared `_hint()` helper (creates the label, binds `<Configure>` to keep `wraplength` equal to the label's own current width) and applied it at all 13+ call sites across the main form, plus the Section 9 selected-control-statement label in the resizable `PanedWindow` pane. Deliberately *not* applied inside `_make_dialog()`-based dialogs, which are fixed-size and non-resizable — there's nothing for the hint to scale to there.
 
+### 10.37 Optimisation pass: shared dialog/scroll mixins, full docstring coverage, and what was measured but left alone
+
+A review of the whole code base for performance, security and redundancy, done with the tests, Ruff, Bandit and a code-duplication scan as the safety net.
+
+**Redundancy removed.** An AST comparison (matching function bodies, ignoring docstrings) found exact duplicate methods copy-pasted across tabs: `_make_dialog` in six tabs; `_dlg_field`/`_dlg_combo`/`_dlg_text`/`_ok_cancel`/`_build_canvas` in all three of the AP/AR/POA&M tabs; `_on_mousewheel` in six tabs. They now live once in `tab_utils.py` as four small mixin classes (`ModalDialogMixin`, `DialogFieldsMixin`, `MousewheelScrollMixin`, `ScrollableFormMixin`) that the tabs inherit — about 450 duplicated lines removed. Each tab keeps its own dialog width through a `_DIALOG_MIN_WIDTH` class attribute (480 / 420 / 400, as before). Also removed an orphaned `tk.Frame` in `APTab` (created, never packed or used, then recreated), two empty section banners, and replaced `app.py`'s quadratic list-scan `dedup()` with `dict.fromkeys`.
+
+**Measured and deliberately left alone.** Performance was profiled rather than guessed at: 100 consecutive control-list filter refreshes take ~42 ms and the whole app starts in ~0.5 s, of which ~0.27 s is Tk itself creating windows — so there was no hot spot worth the risk of a rewrite. (The one avoidable cost, `data_sources_tab` parsing every catalog file just to read its title, is ~34 ms.) Security: Bandit's four low-severity findings were reviewed and are false positives or intentional — `xml.etree` is only used to *build* the draw.io XML, never to parse untrusted XML; the one `subprocess.run` passes a fixed argument list (no shell) to a draw.io path found by a fixed search; there is no `eval`/`exec`/`pickle`/network code; the OSCAL schema zip is only ever read by a fixed member name (no `extractall`).
+
+**Documentation.** Every function and class now has a plain-language docstring (previously ~230 did not), with the required-field and validation rules in each dialog's OK handler taken from the code itself. Every comment-only edit was machine-checked by comparing the file's AST before and after.
+
+**Found but not changed (behaviour decisions for the maintainer).** (1) `ARTab._generate_poam` only de-duplicates within one click: running it twice appends the same POA&M items, observations and risks again, unlike "Import from Assessment Results", which de-duplicates by UUID. (2) Every tab's `theme_refresh()` calls `_collect()` then `_populate()`, and `_populate()` always clears the unsaved-changes flag, so toggling dark/light mode drops the `*` marker on a tab with unsaved edits.
+
 ---
 
 ## 11. Example Component Library
@@ -1231,6 +1243,11 @@ The components span a realistic medium-to-large Australian organisation's enviro
 ---
 
 ## 13. Changelog
+
+### Version 5.7 (December 2026)
+
+**New:**
+- Optimisation pass: duplicated dialog/scroll code consolidated into shared mixins in `tab_utils.py`, a plain-language docstring added to every function and class, and an unused widget plus a quadratic de-duplication loop removed. Performance and security were measured and reviewed; nothing needed changing. See §10.37.
 
 ### Version 5.6 (July 2026)
 

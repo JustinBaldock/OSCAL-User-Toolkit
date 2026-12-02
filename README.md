@@ -377,7 +377,7 @@ OSCAL-User-Toolkit/
 │   ├── models.py                    # All data logic — parsing, building, validating OSCAL JSON; no GUI code
 │   ├── app.py                       # Main window, toolbar, tab wiring, and shared state
 │   ├── settings.py                  # Persisted app settings — Library/Systems folder paths, default theme
-│   ├── tab_utils.py                 # Shared UI helpers: mousewheel guard, tooltips, collapsible sections
+│   ├── tab_utils.py                 # Shared UI helpers: mousewheel guard, tooltips, collapsible sections, and the dialog/scroll mixins every editor tab inherits
 │   ├── workspace_tab.py             # Workspace tab (landing tab; Open/Save Workspace)
 │   ├── data_sources_tab.py          # Data Sources tab — browses the Library's catalogs/profiles
 │   ├── dashboard_tab.py             # Authorization Dashboard tab (the one currently-open system)

@@ -160,6 +160,17 @@ class WorkspaceTab(tk.Frame):
 
     def __init__(self, parent, colors, open_workspace=None, save_workspace=None,
                  new_workspace=None, get_theme=None, set_theme=None, **kwargs):
+        """
+        Create the Workspace tab.
+
+        Parameters:
+            parent  - The ttk.Notebook this tab lives inside
+            colors  - Shared colour dictionary from app.py
+            The remaining arguments are callback functions supplied by app.py: they
+            open, save and create workspaces and read/change the dark/light theme.
+            Using callbacks means this tab never needs to know how the rest of the
+            app works.
+        """
         super().__init__(parent, bg=colors["BG"], **kwargs)
         self._colors         = colors
         self._open_workspace = open_workspace or (lambda: None)
@@ -310,6 +321,10 @@ class WorkspaceTab(tk.Frame):
 
         # Mouse wheel scrolling while hovering over the tab
         def _on_mousewheel(event):
+            """
+            Scroll the page when the mouse wheel moves, but only while this tab is the
+            one being shown.
+            """
             try:
                 if is_tab_active(self):
                     canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
