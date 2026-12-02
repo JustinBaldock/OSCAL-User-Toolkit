@@ -105,6 +105,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _build(self):
+        """Create the toolbar (Save / Open / New / Generate POA&M) and the scrollable form beneath it."""
         self._build_toolbar()
         self._build_canvas()
 
@@ -123,12 +124,17 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         self._populate()
 
     def _build_toolbar(self):
+        """
+        Build the button strip along the top, including "Generate POA&M from Findings"
+        and the "saved / not saved" status label on the right.
+        """
         C  = self._colors
         tb = tk.Frame(self, bg=C["CARD_BG"], height=52)
         tb.pack(fill="x", side="top")
         tb.pack_propagate(False)
 
         def btn(text, cmd, bg, abg, fg=None):
+            """Add one toolbar button with the given colours."""
             tk.Button(
                 tb, text=text, command=cmd,
                 bg=bg, fg=fg or C["BUTTON_TEXT"],
@@ -173,10 +179,21 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _build_form(self, parent):
+        """
+        Create every input on the form: the document metadata and the AP reference,
+        the assessment result details (title, description, start/end dates), and
+        four tables - Observations, Risks, Findings and the Assessment Log - each
+        with Add / Edit / Remove buttons.
+
+        Text boxes are linked to tk.StringVars stored in self._vars (looked up by
+        key, e.g. "title"). The table widgets are saved on self (for example
+        self._obs_tree) so the refresh methods can redraw them later.
+        """
         C = self._colors
         P = dict(padx=28)
 
         def section(title):
+            """Add a shaded section heading bar."""
             hdr = tk.Frame(parent, bg=C["HEADER_BG"])
             hdr.pack(fill="x", **P, pady=(20, 4))
             tk.Label(hdr, text=title,
@@ -185,6 +202,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
                      ).pack(side="left", padx=12, pady=6)
 
         def field(label, key, width=50, default=""):
+            """Add one "Label: [text box]" row and register its StringVar in self._vars[key]."""
             v = tk.StringVar(value=default)
             self._vars[key] = v
             row = tk.Frame(parent, bg=C["BG"])
@@ -200,6 +218,15 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
 
         def table_section(title, hint, columns, add_cmd, edit_cmd, remove_cmd,
                           height=5):
+            """
+            Add a complete table block: heading, hint text, Add/Edit/Remove buttons and
+            a scrollable table (ttk.Treeview). Returns the Treeview so the caller can
+            store it.
+
+            Parameters:
+                columns - list of (column_id, heading, pixel_width, stretches) tuples
+                add_cmd / edit_cmd / remove_cmd - functions run by the three buttons
+            """
             section(title)
             if hint:
                 tk.Label(parent, text=f"  {hint}",
@@ -355,6 +382,11 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _obs_row(self, o):
+        """
+        Turn one observation dictionary into the strings shown in the Observations
+        table: title (or the start of the description), methods, types, and the
+        collected / expires dates (date part only).
+        """
         return (
             o.get("title", "") or o.get("description", "")[:60],
             ", ".join(o.get("methods", [])),
@@ -364,11 +396,25 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         )
 
     def _refresh_obs_tree(self):
+        """Redraw the Observations table from the self._observations list."""
         self._obs_tree.delete(*self._obs_tree.get_children())
         for o in self._observations:
             self._obs_tree.insert("", "end", values=self._obs_row(o))
 
     def _obs_dialog(self, existing=None):
+        """
+        Show the Add/Edit Observation pop-up and wait for it to close.
+
+        An observation is a piece of evidence gathered during the assessment. It
+        needs a description and at least one method (EXAMINE, INTERVIEW or TEST),
+        and can carry a list of evidence links.
+
+        Parameters:
+            existing - Observation dictionary to pre-fill when editing, else None.
+
+        Returns:
+            The new/updated observation dictionary, or None if cancelled.
+        """
         C   = self._colors
         ex  = existing or {}
         dlg = self._make_dialog(
@@ -446,12 +492,14 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         ev_tree.column("desc", width=200, anchor="w", stretch=True)
 
         def _refresh_ev():
+            """Redraw the evidence-link table inside the observation dialog."""
             ev_tree.delete(*ev_tree.get_children())
             for e in ev_list:
                 ev_tree.insert("", "end",
                                values=(e.get("href",""), e.get("description","")))
 
         def _add_ev():
+            """Open a small pop-up to add one evidence link (href + description)."""
             d2 = self._make_dialog("Add Evidence", width=400)
             f2 = tk.Frame(d2, bg=C["BG"])
             f2.pack(fill="both", expand=True, padx=4, pady=4)
@@ -459,6 +507,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             v_h = self._dlg_field(f2, "Href / Link",  0, width=40)
             v_d = self._dlg_field(f2, "Description",  1, width=40)
             def _ok2():
+                """OK handler for the Add Evidence pop-up: store the link and close it."""
                 ev_list.append({"href": v_h.get().strip(),
                                 "description": v_d.get().strip()})
                 _refresh_ev()
@@ -467,6 +516,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self.wait_window(d2)
 
         def _remove_ev():
+            """Remove the selected evidence link from the observation being edited."""
             sel = ev_tree.selection()
             if sel:
                 ev_list.pop(ev_tree.index(sel[0]))
@@ -489,6 +539,11 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check the description and at least one method were given, copy
+            the form into `result`, and close the dialog. If validation fails, `result`
+            stays empty so the caller treats it as cancelled.
+            """
             desc = t_desc.get("1.0", "end-1c").strip()
             if not desc:
                 messagebox.showwarning("Required", "Description is required.",
@@ -519,6 +574,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         return result or None
 
     def _add_obs(self):
+        """Add button: open the dialog and append the new observation to the list."""
         o = self._obs_dialog()
         if o:
             self._observations.append(o)
@@ -526,6 +582,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _edit_obs(self):
+        """Edit button: edit the selected observation (it keeps its original UUID)."""
         sel = self._obs_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select an observation to edit.")
@@ -539,6 +596,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _remove_obs(self):
+        """Remove button: delete the selected observation."""
         sel = self._obs_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select an observation to remove.")
@@ -552,6 +610,10 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _risk_row(self, r):
+        """
+        Turn one risk dictionary into the strings shown in the Risks table: title,
+        status, deadline (date only) and how many remediations it has.
+        """
         return (
             r.get("title", ""),
             r.get("status", "open"),
@@ -560,11 +622,25 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         )
 
     def _refresh_risk_tree(self):
+        """Redraw the Risks table from the self._risks list."""
         self._risk_tree.delete(*self._risk_tree.get_children())
         for r in self._risks:
             self._risk_tree.insert("", "end", values=self._risk_row(r))
 
     def _risk_dialog(self, existing=None):
+        """
+        Show the Add/Edit Risk pop-up and wait for it to close.
+
+        A risk needs a title, description and impact statement, and has a status,
+        an optional deadline, Confidentiality / Integrity / Availability impact
+        ratings, and a list of remediations (the planned responses).
+
+        Parameters:
+            existing - Risk dictionary to pre-fill when editing, else None.
+
+        Returns:
+            The new/updated risk dictionary, or None if cancelled.
+        """
         C   = self._colors
         ex  = existing or {}
         dlg = self._make_dialog(
@@ -621,6 +697,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         rem_tree.column("desc",      width=200, anchor="w", stretch=True)
 
         def _refresh_rem():
+            """Redraw the remediation table inside the risk dialog."""
             rem_tree.delete(*rem_tree.get_children())
             for rem in rem_list:
                 rem_tree.insert("", "end", values=(
@@ -630,6 +707,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
                 ))
 
         def _add_rem():
+            """Open a small pop-up to add one remediation (lifecycle, title, description)."""
             d2 = self._make_dialog("Add Remediation", width=440)
             f2 = tk.Frame(d2, bg=C["BG"])
             f2.pack(fill="both", expand=True, padx=4, pady=4)
@@ -640,6 +718,10 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             t_rdesc  = self._dlg_text(f2,  "Description *", 2, height=3)
             t_rrem   = self._dlg_text(f2,  "Remarks",       3, height=2)
             def _ok2():
+                """
+                OK handler for the Add Remediation pop-up: check title and description,
+                store the remediation (with a fresh UUID) and close it.
+                """
                 t = v_rtitle.get().strip()
                 d = t_rdesc.get("1.0", "end-1c").strip()
                 if not t or not d:
@@ -660,6 +742,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self.wait_window(d2)
 
         def _remove_rem():
+            """Remove the selected remediation from the risk being edited."""
             sel2 = rem_tree.selection()
             if sel2:
                 rem_list.pop(rem_tree.index(sel2[0]))
@@ -682,6 +765,10 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check title, description and impact statement were filled in,
+            copy the form into `result`, and close the dialog.
+            """
             title = v_title.get().strip()
             desc  = t_desc.get("1.0", "end-1c").strip()
             stmt  = t_stmt.get("1.0", "end-1c").strip()
@@ -711,6 +798,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         return result or None
 
     def _add_risk(self):
+        """Add button: open the dialog and append the new risk to the list."""
         r = self._risk_dialog()
         if r:
             self._risks.append(r)
@@ -718,6 +806,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _edit_risk(self):
+        """Edit button: edit the selected risk (it keeps its original UUID)."""
         sel = self._risk_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a risk to edit.")
@@ -731,6 +820,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _remove_risk(self):
+        """Remove button: delete the selected risk."""
         sel = self._risk_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a risk to remove.")
@@ -744,6 +834,11 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _finding_row(self, f):
+        """
+        Turn one finding dictionary into the strings shown in the Findings table:
+        title, control ID, status, reason, implementation status and the number of
+        related observations.
+        """
         return (
             f.get("title", ""),
             f.get("target_id", ""),
@@ -754,11 +849,24 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         )
 
     def _refresh_finding_tree(self):
+        """Redraw the Findings table from the self._findings list."""
         self._finding_tree.delete(*self._finding_tree.get_children())
         for f in self._findings:
             self._finding_tree.insert("", "end", values=self._finding_row(f))
 
     def _finding_dialog(self, existing=None):
+        """
+        Show the Add/Edit Finding pop-up and wait for it to close.
+
+        A finding records the result for one control (satisfied or not-satisfied)
+        and can link to the observations and risks that support it.
+
+        Parameters:
+            existing - Finding dictionary to pre-fill when editing, else None.
+
+        Returns:
+            The new/updated finding dictionary, or None if cancelled.
+        """
         C   = self._colors
         ex  = existing or {}
         dlg = self._make_dialog(
@@ -788,6 +896,10 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
 
         # Related observations picker
         def _obs_label(o):
+            """
+            Short text for one observation in the picker list: first 8 characters of
+            its UUID followed by its title.
+            """
             t = o.get("title", "") or o.get("description", "")[:40]
             return f"{o['uuid'][:8]}…  {t}"
 
@@ -811,6 +923,10 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
 
         # Related risks picker
         def _risk_label(r):
+            """
+            Short text for one risk in the picker list: first 8 characters of its UUID
+            followed by its title.
+            """
             return f"{r['uuid'][:8]}…  {r.get('title', '')}"
 
         tk.Label(body, text="Related Risks", bg=C["BG"], fg=C["SUBTEXT"],
@@ -837,6 +953,11 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check Title, Control ID and Description were filled in, copy the
+            form (including which observations/risks were ticked) into `result`,
+            and close the dialog.
+            """
             title = v_title.get().strip()
             tid   = v_tid.get().strip()
             desc  = t_desc.get("1.0", "end-1c").strip()
@@ -872,6 +993,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         return result or None
 
     def _add_finding(self):
+        """Add button: open the dialog and append the new finding to the list."""
         f = self._finding_dialog()
         if f:
             self._findings.append(f)
@@ -879,6 +1001,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _edit_finding(self):
+        """Edit button: edit the selected finding (it keeps its original UUID)."""
         sel = self._finding_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a finding to edit.")
@@ -892,6 +1015,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _remove_finding(self):
+        """Remove button: delete the selected finding."""
         sel = self._finding_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a finding to remove.")
@@ -905,6 +1029,10 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _log_row(self, le):
+        """
+        Turn one assessment-log entry into the strings shown in the log table:
+        start time, end time and the first 100 characters of the description.
+        """
         return (
             le.get("start", ""),
             le.get("end", ""),
@@ -912,11 +1040,21 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         )
 
     def _refresh_log_tree(self):
+        """Redraw the Assessment Log table from the self._log_entries list."""
         self._log_tree.delete(*self._log_tree.get_children())
         for le in self._log_entries:
             self._log_tree.insert("", "end", values=self._log_row(le))
 
     def _log_dialog(self, existing=None):
+        """
+        Show the Add/Edit Log Entry pop-up and wait for it to close.
+
+        Parameters:
+            existing - Log entry dictionary to pre-fill when editing, else None.
+
+        Returns:
+            The new/updated log entry dictionary, or None if cancelled.
+        """
         C   = self._colors
         ex  = existing or {}
         dlg = self._make_dialog(
@@ -944,6 +1082,8 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """OK handler: check Start and Description were filled in, copy the form into
+            `result`, and close the dialog."""
             start = v_start.get().strip()
             desc  = t_desc.get("1.0", "end-1c").strip()
             if not start or not desc:
@@ -965,6 +1105,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         return result or None
 
     def _add_log_entry(self):
+        """Add button: open the dialog and append the new log entry."""
         le = self._log_dialog()
         if le:
             self._log_entries.append(le)
@@ -972,6 +1113,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _edit_log_entry(self):
+        """Edit button: edit the selected log entry."""
         sel = self._log_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a log entry to edit.")
@@ -985,6 +1127,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _remove_log_entry(self):
+        """Remove button: delete the selected log entry."""
         sel = self._log_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a log entry to remove.")
@@ -1111,14 +1254,11 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         )
 
     # =========================================================================
-    # DIALOG HELPERS
-    # =========================================================================
-
-    # =========================================================================
     # FILE BROWSE
     # =========================================================================
 
     def _browse_ap(self):
+        """Browse button: pick the Assessment Plan file this result set belongs to."""
         path = filedialog.askopenfilename(
             title="Select Assessment Plan JSON file",
             filetypes=[("JSON files", "*.json"), ("All files", "*.*")],
@@ -1132,6 +1272,10 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _collect(self):
+        """
+        Copy what is currently typed into the form (and the four table lists) into
+        self._ar, the in-memory Assessment Results dictionary, ready to be saved.
+        """
         self._dirty = True
         self._ar["title"]              = self._vars["title"].get().strip()
         self._ar["version"]            = self._vars["version"].get().strip() or "1.0"
@@ -1146,7 +1290,12 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         self._ar["assessment_log"]     = list(self._log_entries)
 
     def _populate(self):
+        """
+        The opposite of _collect(): fill every form widget and table from self._ar.
+        Used after opening a file, resetting, or rebuilding the form for a theme change.
+        """
         def setv(key, val):
+            """Set a form field by key, ignoring keys that don't exist on the form."""
             if key in self._vars:
                 self._vars[key].set(val)
 
@@ -1170,6 +1319,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         self._dirty = False
 
     def _reset(self):
+        """Throw away the current results and show a blank set."""
         self._ar           = empty_ar()
         self._observations = []
         self._risks        = []
@@ -1183,6 +1333,10 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _save(self):
+        """
+        Save button: validate, ask where to save, build the OSCAL JSON with
+        build_oscal_ar() and write it to disk. Shows an error dialog on failure.
+        """
         self._collect()
         if not self._ar.get("title"):
             messagebox.showwarning("Required",
@@ -1261,6 +1415,7 @@ class ARTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         return True
 
     def _new(self):
+        """New button: after a confirmation prompt, discard the current results and start blank."""
         if messagebox.askyesno(
             "New Assessment Results",
             "Discard the current results and start a new blank document?",

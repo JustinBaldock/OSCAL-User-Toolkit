@@ -88,6 +88,7 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _build(self):
+        """Create the toolbar (Save / Open / New) and the scrollable form beneath it."""
         self._build_toolbar()
         self._build_canvas()
 
@@ -106,12 +107,14 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         self._populate()
 
     def _build_toolbar(self):
+        """Build the button strip along the top plus the "saved / not saved" status label."""
         C  = self._colors
         tb = tk.Frame(self, bg=C["CARD_BG"], height=52)
         tb.pack(fill="x", side="top")
         tb.pack_propagate(False)
 
         def btn(text, cmd, bg, abg):
+            """Add one toolbar button with the given colour."""
             tk.Button(
                 tb, text=text, command=cmd,
                 bg=bg, fg=C["BUTTON_TEXT"], font=("Helvetica", 11),
@@ -135,10 +138,22 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _build_form(self, parent):
+        """
+        Create every input on the form, in four numbered sections:
+          1. Metadata (title, version)
+          2. SSP Reference (which SSP is being assessed, plus read-only views of its
+             components and capabilities)
+          3. Reviewed Controls (all controls, or a specific list of control IDs)
+          4. Tasks (the assessment schedule)
+
+        Each text box is linked to a tk.StringVar stored in self._vars, so other
+        methods can read or change the box by its key (for example "title").
+        """
         C = self._colors
         P = dict(padx=28)
 
         def section(title):
+            """Add a shaded section heading bar (for example "1 · Assessment Plan Metadata")."""
             hdr = tk.Frame(parent, bg=C["HEADER_BG"])
             hdr.pack(fill="x", **P, pady=(20, 4))
             tk.Label(hdr, text=title,
@@ -147,6 +162,7 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
                      ).pack(side="left", padx=12, pady=6)
 
         def field(label, key, width=50, default=""):
+            """Add one "Label: [text box]" row and register its StringVar in self._vars[key]."""
             v = tk.StringVar(value=default)
             self._vars[key] = v
             row = tk.Frame(parent, bg=C["BG"])
@@ -344,10 +360,6 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
                  ).pack(side="left", padx=8)
 
         # ── Section 4: Tasks ─────────────────────────────────────────────────
-        task_frame = tk.Frame(parent, bg=C["CARD_BG"],
-                              highlightthickness=1,
-                              highlightbackground=C["HEADER_BG"])
-
         section("4 ·  Tasks")
         tk.Label(parent,
                  text="  Milestones and actions that make up the assessment schedule.",
@@ -406,6 +418,10 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _on_rc_mode_changed(self):
+        """
+        Radio-button handler: the control-ID text box is greyed out and read-only
+        while "All controls" is chosen, and editable when "Specific control IDs" is.
+        """
         if self._rc_all_var.get():
             self._rc_text.config(state="disabled", bg=self._colors["HEADER_BG"])
         else:
@@ -433,6 +449,12 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _task_row(self, t):
+        """
+        Turn one task dictionary into the 4 strings shown in the task table:
+        (type, title, a short human-readable timing, first 80 characters of description).
+        The timing text depends on the task's timing type (a single date, a date
+        range, or a repeating frequency).
+        """
         ttype = t.get("timing_type", "none")
         if ttype == "on-date":
             timing = f"On: {t.get('timing_date', '')}"
@@ -450,11 +472,22 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         )
 
     def _refresh_task_tree(self):
+        """Redraw the task table from the self._tasks list."""
         self._task_tree.delete(*self._task_tree.get_children())
         for t in self._tasks:
             self._task_tree.insert("", "end", values=self._task_row(t))
 
     def _task_dialog(self, existing=None):
+        """
+        Show the Add/Edit Task pop-up and wait for the user to close it.
+
+        Parameters:
+            existing - A task dictionary to pre-fill the form with when editing;
+                       None when adding a new task.
+
+        Returns:
+            The new/updated task dictionary, or None if the user cancelled.
+        """
         C   = self._colors
         ex  = existing or {}
         dlg = self._make_dialog(
@@ -512,6 +545,11 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK button handler: check the title is filled in, copy every field into
+            `result`, and close the dialog. Leaves `result` empty (so the caller sees
+            "cancelled") if validation fails.
+            """
             title = v_title.get().strip()
             if not title:
                 messagebox.showwarning("Required", "Title is required.", parent=dlg)
@@ -537,6 +575,7 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         return result or None
 
     def _add_task(self):
+        """Add button: open the dialog for a new task and append it to the list."""
         t = self._task_dialog()
         if t:
             self._tasks.append(t)
@@ -544,6 +583,10 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _edit_task(self):
+        """
+        Edit button: open the dialog pre-filled with the selected task. The task
+        keeps its original UUID (OSCAL's unique ID) so references to it stay valid.
+        """
         sel = self._task_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a task to edit.")
@@ -557,6 +600,7 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _remove_task(self):
+        """Remove button: delete the selected task from the list."""
         sel = self._task_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a task to remove.")
@@ -566,14 +610,11 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         self._dirty = True
 
     # =========================================================================
-    # DIALOG HELPERS  (identical pattern to POAMTab)
-    # =========================================================================
-
-    # =========================================================================
     # FILE BROWSE
     # =========================================================================
 
     def _browse_ssp(self):
+        """Browse button: pick the SSP file this plan will assess."""
         path = filedialog.askopenfilename(
             title="Select SSP JSON file",
             filetypes=[("JSON files", "*.json"), ("All files", "*.*")],
@@ -668,6 +709,10 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _collect(self):
+        """
+        Copy what is currently typed into the form into self._ap (the in-memory
+        Assessment Plan dictionary), ready to be saved. Marks the plan as changed.
+        """
         self._dirty = True
         self._ap["title"]      = self._vars["title"].get().strip()
         self._ap["version"]    = self._vars["version"].get().strip() or "1.0"
@@ -685,7 +730,12 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         self._ap["tasks"] = list(self._tasks)
 
     def _populate(self):
+        """
+        The opposite of _collect(): fill every form widget from self._ap.
+        Used after opening a file, resetting, or rebuilding the form for a theme change.
+        """
         def setv(key, val):
+            """Set a form field by key, ignoring keys that don't exist on the form."""
             if key in self._vars:
                 self._vars[key].set(val)
 
@@ -710,6 +760,7 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         self._dirty = False
 
     def _reset(self):
+        """Throw away the current plan and show a blank one."""
         self._ap    = empty_ap()
         self._tasks = []
         self._populate()
@@ -720,6 +771,11 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _save(self):
+        """
+        Save button: validate the title, ask where to save, build the OSCAL JSON
+        document with build_oscal_ap() and write it to disk. Shows an error dialog
+        if anything fails rather than crashing.
+        """
         self._collect()
         if not self._ap.get("title"):
             messagebox.showwarning("Required",
@@ -801,6 +857,7 @@ class APTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         return True
 
     def _new(self):
+        """New button: after a confirmation prompt, discard the current plan and start blank."""
         if messagebox.askyesno(
             "New Assessment Plan",
             "Discard the current plan and start a new blank one?",

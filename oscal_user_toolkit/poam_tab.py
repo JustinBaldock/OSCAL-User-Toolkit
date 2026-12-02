@@ -527,12 +527,14 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         ev_tree.column("desc", width=200, anchor="w", stretch=True)
 
         def _refresh_ev():
+            """Redraw the evidence-link table inside the observation dialog."""
             ev_tree.delete(*ev_tree.get_children())
             for e in ev_list:
                 ev_tree.insert("", "end",
                                values=(e.get("href",""), e.get("description","")))
 
         def _add_ev():
+            """Open a small pop-up to add one evidence link (href + description)."""
             d2 = self._make_dialog("Add Evidence", width=400)
             f2 = tk.Frame(d2, bg=C["BG"])
             f2.pack(fill="both", expand=True, padx=4, pady=4)
@@ -541,6 +543,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             v_edesc = self._dlg_field(f2, "Description", 1, width=40)
 
             def _ok2():
+                """OK handler for the Add Evidence pop-up: store the link and close it."""
                 ev_list.append({"href": v_href.get().strip(),
                                 "description": v_edesc.get().strip()})
                 _refresh_ev()
@@ -549,6 +552,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self.wait_window(d2)
 
         def _remove_ev():
+            """Remove the selected evidence link from the observation being edited."""
             sel = ev_tree.selection()
             if sel:
                 ev_list.pop(ev_tree.index(sel[0]))
@@ -571,6 +575,11 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check a description and at least one method (EXAMINE, INTERVIEW
+            or TEST) were given, copy the form into `result`, and close the dialog.
+            If validation fails, `result` stays empty so the caller treats it as cancelled.
+            """
             desc = t_desc.get("1.0", "end-1c").strip()
             if not desc:
                 messagebox.showwarning("Required", "Description is required.",
@@ -657,11 +666,25 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         )
 
     def _refresh_risk_tree(self):
+        """Redraw the Risks table from the self._risks list."""
         self._risk_tree.delete(*self._risk_tree.get_children())
         for r in self._risks:
             self._risk_tree.insert("", "end", values=self._risk_row(r))
 
     def _risk_dialog(self, existing=None):
+        """
+        Show the Add/Edit Risk pop-up and wait for it to close.
+
+        A risk needs a title, description and impact statement, and has a status,
+        an optional deadline, Confidentiality / Integrity / Availability impact
+        ratings, and a list of remediations (the planned responses).
+
+        Parameters:
+            existing - Risk dictionary to pre-fill when editing, else None.
+
+        Returns:
+            The new/updated risk dictionary, or None if cancelled.
+        """
         C   = self._colors
         dlg = self._make_dialog(
             "Edit Risk" if existing else "Add Risk", width=580
@@ -729,6 +752,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         rem_tree.column("desc",      width=200, anchor="w", stretch=True)
 
         def _refresh_rem():
+            """Redraw the remediation table inside the risk dialog."""
             rem_tree.delete(*rem_tree.get_children())
             for rem in rem_list:
                 rem_tree.insert("", "end", values=(
@@ -738,6 +762,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
                 ))
 
         def _add_rem():
+            """Open a small pop-up to add one remediation (lifecycle, title, description)."""
             d2 = self._make_dialog("Add Remediation", width=440)
             f2 = tk.Frame(d2, bg=C["BG"])
             f2.pack(fill="both", expand=True, padx=4, pady=4)
@@ -749,6 +774,10 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             t_rrem   = self._dlg_text(f2, "Remarks",      3, height=2)
 
             def _ok2():
+                """
+                OK handler for the Add Remediation pop-up: check title and description,
+                store the remediation (with a fresh UUID) and close it.
+                """
                 t = v_rtitle.get().strip()
                 d = t_rdesc.get("1.0", "end-1c").strip()
                 if not t or not d:
@@ -769,6 +798,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self.wait_window(d2)
 
         def _remove_rem():
+            """Remove the selected remediation from the risk being edited."""
             sel2 = rem_tree.selection()
             if sel2:
                 rem_list.pop(rem_tree.index(sel2[0]))
@@ -791,6 +821,10 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check title, description and impact statement were filled in,
+            copy the form into `result`, and close the dialog.
+            """
             title = v_title.get().strip()
             desc  = t_desc.get("1.0", "end-1c").strip()
             stmt  = t_stmt.get("1.0", "end-1c").strip()
@@ -819,6 +853,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         return result or None
 
     def _add_risk(self):
+        """Add button: open the dialog and append the new risk to the list."""
         r = self._risk_dialog()
         if r:
             self._risks.append(r)
@@ -826,6 +861,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _edit_risk(self):
+        """Edit button: edit the selected risk (it keeps its original UUID)."""
         sel = self._risk_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a risk to edit.")
@@ -839,6 +875,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _remove_risk(self):
+        """Remove button: delete the selected risk."""
         sel = self._risk_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a risk to remove.")
@@ -852,6 +889,11 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _finding_row(self, f):
+        """
+        Turn one finding dictionary into the strings shown in the Findings table:
+        shortened UUID, title, target ID, status and reason. The UUID is shown so
+        the finding can be matched back to the Assessment Results it came from.
+        """
         uuid = f.get("uuid", "")
         short_uuid = uuid[:8] + "…" if len(uuid) > 8 else uuid
         return (
@@ -863,11 +905,21 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         )
 
     def _refresh_finding_tree(self):
+        """Redraw the Findings table from the self._findings list."""
         self._finding_tree.delete(*self._finding_tree.get_children())
         for f in self._findings:
             self._finding_tree.insert("", "end", values=self._finding_row(f))
 
     def _finding_dialog(self, existing=None):
+        """
+        Show the Add/Edit Finding pop-up and wait for it to close.
+
+        Parameters:
+            existing - Finding dictionary to pre-fill when editing, else None.
+
+        Returns:
+            The new/updated finding dictionary, or None if cancelled.
+        """
         C   = self._colors
         dlg = self._make_dialog(
             "Edit Finding" if existing else "Add Finding", width=520
@@ -897,6 +949,10 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check Title, Target ID and Description were filled in, copy the
+            form into `result`, and close the dialog.
+            """
             title = v_title.get().strip()
             tid   = v_tid.get().strip()
             desc  = t_desc.get("1.0", "end-1c").strip()
@@ -922,6 +978,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         return result or None
 
     def _add_finding(self):
+        """Add button: open the dialog and append the new finding to the list."""
         f = self._finding_dialog()
         if f:
             self._findings.append(f)
@@ -929,6 +986,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _edit_finding(self):
+        """Edit button: edit the selected finding (it keeps its original UUID)."""
         sel = self._finding_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a finding to edit.")
@@ -942,6 +1000,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _remove_finding(self):
+        """Remove button: delete the selected finding."""
         sel = self._finding_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a finding to remove.")
@@ -955,6 +1014,11 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _item_row(self, item):
+        """
+        Turn one POA&M item into the strings shown in the Items table: title,
+        scheduled completion date, and how many observations, risks and findings
+        it links to.
+        """
         return (
             item.get("title", ""),
             item.get("scheduled_completion", ""),
@@ -964,11 +1028,25 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         )
 
     def _refresh_item_tree(self):
+        """Redraw the POA&M Items table from the self._poam_items list."""
         self._item_tree.delete(*self._item_tree.get_children())
         for item in self._poam_items:
             self._item_tree.insert("", "end", values=self._item_row(item))
 
     def _poam_item_dialog(self, existing=None):
+        """
+        Show the Add/Edit POA&M Item pop-up and wait for it to close.
+
+        An item is one piece of remediation work. Besides a title, description and
+        scheduled completion date it can link (by UUID) to related observations,
+        risks and findings, chosen from multi-select lists.
+
+        Parameters:
+            existing - Item dictionary to pre-fill when editing, else None.
+
+        Returns:
+            The new/updated item dictionary, or None if cancelled.
+        """
         C   = self._colors
         dlg = self._make_dialog(
             "Edit POA&M Item" if existing else "Add POA&M Item", width=560
@@ -991,13 +1069,16 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
 
         # Cross-reference pickers ─ show UUID+title of available records
         def _obs_label(o):
+            """Short text for one observation in the picker list (UUID start + title)."""
             t = o.get("title","") or o.get("description","")[:40]
             return f"{o['uuid'][:8]}…  {t}"
 
         def _risk_label(r):
+            """Short text for one risk in the picker list (UUID start + title)."""
             return f"{r['uuid'][:8]}…  {r.get('title','')}"
 
         def _find_label(f):
+            """Short text for one finding in the picker list (UUID start + title)."""
             return f"{f['uuid'][:8]}…  {f.get('title','')}"
 
         def _xref_section(parent, row, label, all_items, label_fn, selected_uuids):
@@ -1036,6 +1117,11 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check Title and Description were filled in, copy the form
+            (including the ticked related observations/risks/findings) into `result`,
+            and close the dialog.
+            """
             title = v_title.get().strip()
             desc  = t_desc.get("1.0", "end-1c").strip()
             if not title or not desc:
@@ -1069,6 +1155,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         return result or None
 
     def _add_poam_item(self):
+        """Add button: open the dialog and append the new item to the list."""
         item = self._poam_item_dialog()
         if item:
             self._poam_items.append(item)
@@ -1076,6 +1163,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _edit_poam_item(self):
+        """Edit button: edit the selected item (it keeps its original UUID)."""
         sel = self._item_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a POA&M item to edit.")
@@ -1089,6 +1177,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
             self._dirty = True
 
     def _remove_poam_item(self):
+        """Remove button: delete the selected item."""
         sel = self._item_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a POA&M item to remove.")
@@ -1328,6 +1417,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     def _populate(self):
         """Load self._poam values into all form widgets and tables."""
         def setv(key, val):
+            """Set a form field by key, ignoring keys that don't exist on the form."""
             if key in self._vars:
                 self._vars[key].set(val)
 
@@ -1362,6 +1452,13 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
     # =========================================================================
 
     def _save(self):
+        """
+        Save button: validate, ask where to save, build the OSCAL JSON with
+        build_oscal_poam() and write it to disk.
+
+        A title is required. If there are no items yet the user is asked to confirm,
+        since an empty POA&M is usually a mistake. Shows an error dialog on failure.
+        """
         self._collect()
 
         if not self._poam.get("title"):
@@ -1446,6 +1543,7 @@ class POAMTab(DialogFieldsMixin, ScrollableFormMixin, tk.Frame):
         return True
 
     def _new(self):
+        """New button: after a confirmation prompt, discard the current POA&M and start blank."""
         if messagebox.askyesno(
             "New POA&M",
             "Discard the current POA&M and start a new blank one?",
