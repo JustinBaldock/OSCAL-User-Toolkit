@@ -1623,6 +1623,7 @@ class CapabilityTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """OK handler: check a description was given, store it, and close the dialog."""
             if not v_desc.get().strip():
                 messagebox.showwarning(
                     "Description required",
@@ -1728,6 +1729,14 @@ class CapabilityTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         ).pack(anchor="w", padx=16, pady=(8, 10))
 
         def do_upgrade():
+            """
+            "Upgrade" button: re-stamp the capability with a newer OSCAL version number.
+
+            This is a relabel, not a conversion: the capability is first checked against
+            the chosen version's schema, and if it fails (or the schema file can't be
+            found) the user is asked whether to upgrade anyway. Declining leaves the
+            capability exactly as it was.
+            """
             target_version = target_var.get().strip()
             if not target_version:
                 messagebox.showwarning("Version required", "Please choose a target version.")
@@ -1889,6 +1898,10 @@ class CapabilityTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check a URL/reference was given, store the link (rel, href,
+            text) and close the dialog.
+            """
             href = v_href.get().strip()
             if not href:
                 messagebox.showwarning("Required", "URL / Reference is required.")
@@ -1964,6 +1977,10 @@ class CapabilityTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check a description of the component's role was given, store the
+            chosen component's UUID and the description, and close the dialog.
+            """
             if not v_desc.get().strip():
                 messagebox.showwarning(
                     "Description required",

@@ -42,6 +42,7 @@ def attach_tooltip(widget, text, colors=None, delay_ms=500):
     state = {"after_id": None, "popup": None}
 
     def show():
+        """Create and display the tooltip: a small borderless window just below the widget."""
         if state["popup"] is not None:
             return
         x = widget.winfo_rootx() + widget.winfo_width() // 2
@@ -58,6 +59,7 @@ def attach_tooltip(widget, text, colors=None, delay_ms=500):
         state["popup"] = popup
 
     def hide(_event=None):
+        """Cancel any pending tooltip and close the tooltip window if it is showing."""
         if state["after_id"] is not None:
             widget.after_cancel(state["after_id"])
             state["after_id"] = None
@@ -66,6 +68,7 @@ def attach_tooltip(widget, text, colors=None, delay_ms=500):
             state["popup"] = None
 
     def schedule(_event=None):
+        """Start the hover timer; the tooltip appears after `delay_ms` unless the mouse leaves first."""
         hide()
         state["after_id"] = widget.after(delay_ms, show)
 
@@ -124,6 +127,7 @@ def make_collapsible(parent, title, colors, start_expanded=True):
         body.pack(fill="x")
 
     def toggle(_event=None):
+        """Click handler: expand or collapse the section, flipping the arrow (▼ open, ▶ closed)."""
         state["expanded"] = not state["expanded"]
         if state["expanded"]:
             body.pack(fill="x")
@@ -287,6 +291,10 @@ def bind_mousewheel(widget, handler):
     _active_mousewheel_handler = handler
     if not _mousewheel_dispatcher_bound:
         def _dispatch_mousewheel(event):
+            """
+            The one permanent mouse-wheel listener: forward each event to whichever tab's
+            handler is currently registered.
+            """
             if _active_mousewheel_handler is not None:
                 _active_mousewheel_handler(event)
         widget.bind_all("<MouseWheel>", _dispatch_mousewheel)

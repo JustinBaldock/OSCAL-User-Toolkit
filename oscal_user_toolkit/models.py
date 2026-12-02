@@ -403,6 +403,7 @@ class CatalogResolver:
     """
 
     def __init__(self):
+        """Start with no catalogs loaded."""
         self._catalogs = {}   # {absolute_path_str: catalog_dict}
 
     def add_catalog(self, path, catalog):
@@ -418,9 +419,11 @@ class CatalogResolver:
         return dict(self._catalogs)
 
     def is_empty(self):
+        """Return True if no catalog has been loaded yet."""
         return not self._catalogs
 
     def clear(self):
+        """Forget every loaded catalog."""
         self._catalogs.clear()
 
     def resolve_control(self, path, control_id):
@@ -1446,6 +1449,11 @@ def parse_ssp_file(data):
     # All three OSCAL objects use the identical diagram shape, so one helper
     # parses whichever "diagrams" array is passed to it.
     def _parse_diagrams(container):
+        """
+        Convert an OSCAL `diagrams` list into simple dictionaries with the fields
+        the editor uses: uuid, caption, link (the href of the link whose rel is
+        "diagram"), and description.
+        """
         result = []
         for d in container.get("diagrams", []):
             link = ""
@@ -1699,6 +1707,13 @@ def _make_oscal_validator(schema):
     """
     # 're' is already imported at the top of this file (L2 fix — no inline import)
     def _pattern(validator, patrn, instance, schema):
+        """
+        Check a string against a schema's `pattern` rule (a regular expression).
+
+        This replaces jsonschema's built-in check so that patterns written in the
+        JavaScript-style regex dialect OSCAL uses, which Python occasionally cannot
+        compile, are skipped instead of crashing the validation.
+        """
         # Only check strings — other types have no regex to match against
         if not isinstance(instance, str):
             return
@@ -1821,6 +1836,10 @@ def refresh_ctrl_list(ctrl_responses, all_controls, search_term,
     )
 
     def insert_row(tree, ctrl):
+        """
+        Add one control to a table. The control ID is used as the row's internal ID
+        (iid) so a selected row can be turned straight back into its control.
+        """
         has_resp = bool(ctrl_responses.get(ctrl["id"], "").strip())
         dot = DOT_DONE  if has_resp else DOT_EMPTY
         tag = "done"    if has_resp else "empty"
@@ -1902,6 +1921,7 @@ def build_workspace_manifest(workspace_path, title="", catalog=None, profile=Non
     base_dir = Path(workspace_path).resolve().parent
 
     def rel(p):
+        """Return path `p` written relative to the folder the workspace file is in."""
         return os.path.relpath(Path(p).resolve(), base_dir)
 
     def rel_catalog_or_profile(p, library_subfolder):
@@ -1988,6 +2008,7 @@ def load_workspace_manifest(workspace_path):
     base_dir = Path(workspace_path).resolve().parent
 
     def abs_path(p):
+        """Turn a path stored relative to the workspace file into a full absolute path."""
         return str((base_dir / p).resolve())
 
     def abs_catalog_or_profile(value, library_subfolder):
@@ -2294,6 +2315,7 @@ def build_ssp_docx(ssp, catalog=None, capabilities=None):
     # ── Helper: apply a consistent style to every table ──────────────────────
     # "Table Grid" is a built-in Word style that draws borders on all cells.
     def styled_table(cols):
+        """Create an empty Word table with `cols` columns and visible grid lines."""
         t = doc.add_table(rows=0, cols=cols)
         t.style = "Table Grid"
         return t
@@ -2301,6 +2323,7 @@ def build_ssp_docx(ssp, catalog=None, capabilities=None):
     # ── Helper: 9pt font on every table cell ──────────────────────────────────
     # Call once a table's rows are fully populated.
     def finalize_table(table):
+        """Shrink the text in every cell of a Word table to 9 pt so wide tables fit the page."""
         for row in table.rows:
             for cell in row.cells:
                 for para in cell.paragraphs:
@@ -2309,6 +2332,7 @@ def build_ssp_docx(ssp, catalog=None, capabilities=None):
 
     # ── Helper: add a header row to a table with bold, shaded cells ──────────
     def add_header_row(table, headings):
+        """Add a heading row to a Word table: bold text on a light-grey background."""
         row = table.add_row()
         for i, heading in enumerate(headings):
             cell = row.cells[i]
@@ -2327,6 +2351,7 @@ def build_ssp_docx(ssp, catalog=None, capabilities=None):
 
     # ── Helper: add a labelled paragraph (bold label + plain value) ──────────
     def labelled(label, value):
+        """Add a paragraph like "Label: value" (label in bold). Skipped when value is empty."""
         if not value:
             return
         p = doc.add_paragraph()

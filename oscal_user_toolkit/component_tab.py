@@ -2110,6 +2110,12 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
         remarks_text.pack(padx=16, pady=(0, 10))
 
         def do_save():
+            """
+            "Save New Version" button: check the new version number is filled in and
+            different from the current one, archive the current version (with the
+            remarks) at the top of the revision history, then switch the component to
+            the new version. Nothing is written to disk until the user saves the file.
+            """
             new_version = new_version_var.get().strip()
             if not new_version:
                 messagebox.showwarning("Version required",
@@ -2214,6 +2220,15 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
         ).pack(anchor="w", padx=16, pady=(8, 10))
 
         def do_upgrade():
+            """
+            "Upgrade" button: re-stamp the component with a newer OSCAL version number.
+
+            This is a relabel, not a conversion: the component is first checked against
+            the chosen version's schema, and if it fails (or the schema file can't be
+            found) the user is asked whether to upgrade anyway. Declining leaves the
+            component exactly as it was. On success a note is added to the revision
+            history.
+            """
             target_version = target_var.get().strip()
             if not target_version:
                 messagebox.showwarning("Version required", "Please choose a target version.")
@@ -2559,6 +2574,7 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
 
         result = {}
         def _ok():
+            """OK handler: copy every field in the dialog into the result and close it."""
             for k, v in vars_.items():
                 result[k] = v.get().strip()
             dlg.destroy()
@@ -2663,6 +2679,11 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
         }
 
         def refresh_value(*_):
+            """
+            Called whenever the property name changes. Some property names only allow
+            a fixed set of values (VALUE_OPTIONS); for those, show a drop-down list.
+            For any other name, show a free-text box instead.
+            """
             name = v_name.get()
             opts = VALUE_OPTIONS.get(name)
             if opts:
@@ -2691,6 +2712,10 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
 
         result = {}
         def _ok():
+            """
+            OK handler: check a property name and value were given, copy the form into
+            the result, and close the dialog.
+            """
             if not v_name.get().strip():
                 messagebox.showwarning("Required", "Property Name is required.")
                 return
@@ -2784,6 +2809,10 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
 
         result = {}
         def _ok():
+            """
+            OK handler: check a Role ID was given, copy the form into the result, and
+            close the dialog.
+            """
             if not v_role.get().strip():
                 messagebox.showwarning("Required", "Role ID is required.")
                 return
@@ -2992,6 +3021,11 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
         pr_remarks_entry.pack(side="left", padx=(2, 6))
 
         def _add_pr():
+            """
+            Add Port Range button: validate the start port (1-65535), the optional end
+            port (1-65535 and not lower than the start; it defaults to the start port),
+            then add the range to the table and clear the boxes for the next one.
+            """
             start_raw = v_start.get().strip()
             if not start_raw:
                 messagebox.showwarning("Required", "Start port is required.")
@@ -3050,6 +3084,7 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
             _entry.bind("<Return>", lambda _e: _add_pr())
 
         def _remove_pr():
+            """Remove the selected port range from the protocol being edited."""
             sel = pr_tree.selection()
             if not sel:
                 return
@@ -3065,6 +3100,10 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
 
         result = {}
         def _ok():
+            """
+            OK handler: check a Protocol Name was given, copy the form (including the
+            port ranges) into the result, and close the dialog.
+            """
             if not v_name.get().strip():
                 messagebox.showwarning("Required", "Protocol Name is required.")
                 return
@@ -3242,6 +3281,7 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
         }
 
         def _update_hint(*_):
+            """Show the explanation that matches the currently chosen link relationship."""
             hint_lbl.config(text=_REL_HINTS.get(v_rel.get(), ""))
         v_rel.trace_add("write", _update_hint)
         _update_hint()
@@ -3279,6 +3319,10 @@ class ComponentTab(ModalDialogMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check a relationship and a URL/reference were given, copy the
+            form into the result, and close the dialog.
+            """
             href = v_href.get().strip()
             rel  = v_rel.get().strip()
             if not rel:

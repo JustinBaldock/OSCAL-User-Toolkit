@@ -928,6 +928,10 @@ class OSCALApp(tk.Tk):
         self._tab_base_labels = {}
 
         def _snapshot_labels(notebook):
+            """
+            Remember each tab's original title (before any " *" unsaved marker is added)
+            so the marker can be added and removed later. Recurses into nested notebooks.
+            """
             for child_path in notebook.tabs():
                 child = notebook.nametowidget(child_path)
                 self._tab_base_labels[child] = notebook.tab(child, "text")
@@ -978,12 +982,22 @@ class OSCALApp(tk.Tk):
         return widget
 
     def _on_ctrl_s(self, _event=None):
+        """
+        Ctrl+S: run the Save action of whichever tab is currently showing.
+        Returning "break" stops Tk from also handling the keypress itself.
+        """
         save_fn = self._SAVE_ACTIONS.get(self._get_active_leaf_tab())
         if save_fn:
             save_fn()
         return "break"
 
     def _on_ctrl_o(self, _event=None):
+        """
+        Ctrl+O: run the Open action of whichever tab is currently showing.
+
+        It does nothing while the cursor is in a multi-line text box, because Tk's
+        Text widget already uses Ctrl+O to insert a newline.
+        """
         # Tk's Text widget (unlike Entry) has its own default <Control-o>
         # binding — an Emacs-style "open line" that inserts a newline — and
         # that widget-level binding fires BEFORE this bind_all handler, so
@@ -1033,6 +1047,10 @@ class OSCALApp(tk.Tk):
         infrequent enough to be free performance-wise for ~15 tabs.
         """
         def update(notebook):
+            """
+            Walk every tab (including nested notebooks) and add or remove the " *"
+            unsaved-changes marker on its title.
+            """
             for child_path in notebook.tabs():
                 child = notebook.nametowidget(child_path)
                 base  = self._tab_base_labels.get(child)
@@ -1097,6 +1115,7 @@ class OSCALApp(tk.Tk):
         )
 
     def _show_about(self):
+        """Show the About box with a short description and pointers to the docs."""
         messagebox.showinfo(
             "About OSCAL User Toolkit",
             "OSCAL User Toolkit\n\n"
@@ -1611,6 +1630,7 @@ class OSCALApp(tk.Tk):
         missing = []
 
         def _exists(p):
+            """Return True if `p` is a non-empty path that points at a real file."""
             return p and Path(p).is_file()
 
         # ── Load order matters ──────────────────────────────────────────────────
@@ -1718,11 +1738,14 @@ class OSCALApp(tk.Tk):
         # Deduplicate component/capability paths while preserving order —
         # a file may appear twice in _loaded_paths if opened then re-saved.
         def dedup(paths):
-            seen = []
-            for p in paths:
-                if p not in seen:
-                    seen.append(p)
-            return seen
+            """
+            Return `paths` with duplicates removed, keeping the first occurrence of each
+            and the original order.
+            """
+            # A dict keeps the order items were first added and cannot hold
+            # the same key twice, so turning the paths into dict keys (and
+            # back into a list) removes duplicates in a single fast step.
+            return list(dict.fromkeys(paths))
 
         manifest = build_workspace_manifest(
             workspace_path      = path,

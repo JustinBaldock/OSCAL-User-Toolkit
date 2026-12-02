@@ -591,7 +591,18 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
             # Without the closure, all buttons would reference the same
             # tree variable — the last one created. This is a common Python gotcha.
             def make_remove(t, lk):
+                """
+                Create and return the Remove-Selected button handler for one table.
+
+                `t` is the table (Treeview) and `lk` is the key of the matching list in
+                self._ssp. Building the handler in a function like this lets every table
+                share the same code while each keeps its own table and list.
+                """
                 def _remove():
+                    """
+                    Delete the selected row from both the on-screen table and the SSP data list.
+                    The row's position in the table matches its position in the list.
+                    """
                     sel = t.selection()
                     if sel:
                         idx = t.index(sel[0])    # row index in the tree
@@ -1581,6 +1592,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """OK handler: remember which capability was chosen and close the dialog."""
             idx = names.index(v_choice.get())
             result["cap"] = available[idx]
             dlg.destroy()
@@ -2114,6 +2126,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
             return row
 
         def entry(row, var, width=40):
+            """Add a single-line text box to `row`, bound to the StringVar `var`."""
             tk.Entry(row, textvariable=var, width=width,
                      bg=C["CARD_BG"], fg=C["TEXT"], insertbackground=C["TEXT"],
                      relief="flat", font=("Helvetica", 11), highlightthickness=1,
@@ -2170,6 +2183,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check Title and Description were filled in, copy the form into
+            the result, and close the dialog.
+            """
             title = v_title.get().strip()
             desc  = t_desc.get("1.0", "end-1c").strip()
             if not title:
@@ -2451,6 +2468,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
                     break
 
         def labelled(text, width=18):
+            """
+            Add a labelled row to the dialog and return the frame so the caller can pack
+            an input beside the label.
+            """
             row = tk.Frame(dlg, bg=C["BG"])
             row.pack(fill="x", padx=20, pady=4)
             tk.Label(row, text=text, bg=C["BG"], fg=C["SUBTEXT"],
@@ -2494,6 +2515,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check a Description was given, copy the form into the result,
+            and close the dialog.
+            """
             desc = t_desc.get("1.0", "end-1c").strip()
             if not desc:
                 messagebox.showwarning("Required", "Description is required.")
@@ -2541,6 +2566,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         )
 
         def lrow(text, width=18):
+            """Add a row with a left-hand label to the dialog and return the row frame."""
             row = tk.Frame(dlg, bg=C["BG"])
             row.pack(fill="x", padx=20, pady=4)
             tk.Label(row, text=text, bg=C["BG"], fg=C["SUBTEXT"],
@@ -2564,6 +2590,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
                  highlightbackground=C["HEADER_BG"]).pack(side="left", ipady=3)
 
         def _browse_link():
+            """Browse button: pick a diagram/image file and put its path into the Link box."""
             path = filedialog.askopenfilename(
                 title="Select Diagram File",
                 filetypes=[
@@ -2588,6 +2615,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check Caption and Link/Path were filled in, copy the form into
+            the result, and close the dialog.
+            """
             caption = v_caption.get().strip()
             link    = v_link.get().strip()
             if not caption:
@@ -2773,6 +2804,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _choose(value):
+            """Button handler: record which option was clicked and close the dialog."""
             result["value"] = value
             dlg.destroy()
 
@@ -2940,6 +2972,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         uuid_by_label = {c.get("title", "(untitled)"): c["uuid"] for c in self._ssp_components}
 
         def lrow(text, width=16):
+            """Add a row with a left-hand label to the dialog and return the row frame."""
             row = tk.Frame(dlg, bg=C["BG"])
             row.pack(fill="x", padx=20, pady=4)
             tk.Label(row, text=text, bg=C["BG"], fg=C["SUBTEXT"],
@@ -2988,6 +3021,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check a source and a target component were chosen, copy the
+            form into the result, and close the dialog.
+            """
             src_lbl = v_source.get()
             dst_lbl = v_target.get()
             if not src_lbl or not dst_lbl:
@@ -3149,6 +3186,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         )
 
         def lrow(text, width=16):
+            """Add a row with a left-hand label to the dialog and return the row frame."""
             row = tk.Frame(dlg, bg=C["BG"])
             row.pack(fill="x", padx=20, pady=4)
             tk.Label(row, text=text, bg=C["BG"], fg=C["SUBTEXT"],
@@ -3186,6 +3224,11 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check the VLAN ID is a whole number from 1 to 4094 (the valid
+            range for a VLAN) and that a Name was given, then copy the form into the
+            result and close the dialog.
+            """
             vlan_id = v_id.get().strip()
             name    = v_name.get().strip()
             if not vlan_id:
@@ -3290,6 +3333,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         impacts = CIA_IMPACT_OPTIONS
 
         def lrow(parent, text, width=18):
+            """Add a row with a left-hand label to `parent` and return the row frame."""
             row = tk.Frame(parent, bg=C["BG"])
             row.pack(fill="x", padx=20, pady=4)
             tk.Label(row, text=text, bg=C["BG"], fg=C["SUBTEXT"],
@@ -3297,6 +3341,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
             return row
 
         def eentry(row, var, width=36):
+            """Add a single-line text box to `row`, bound to the StringVar `var`."""
             tk.Entry(row, textvariable=var, width=width,
                      bg=C["CARD_BG"], fg=C["TEXT"], insertbackground=C["TEXT"],
                      relief="flat", font=("Helvetica", 11), highlightthickness=1,
@@ -3342,6 +3387,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check Title and Description were filled in, copy the form into
+            the result, and close the dialog.
+            """
             title = v_title.get().strip()
             desc  = t_desc.get("1.0", "end-1c").strip()
             if not title:
@@ -3400,6 +3449,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
     # =========================================================================
 
     def _sp_row_values(self, sp):
+        """
+        Turn one parameter override into the 3 strings shown in its table:
+        parameter ID, the values joined by commas, and remarks.
+        """
         return (sp["param_id"], ", ".join(sp.get("values", [])), sp.get("remarks", ""))
 
     def _set_param_dialog(self, existing=None):
@@ -3412,6 +3465,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         )
 
         def lrow(text):
+            """Add a row with a left-hand label to the dialog and return the row frame."""
             row = tk.Frame(dlg, bg=C["BG"])
             row.pack(fill="x", padx=20, pady=4)
             tk.Label(row, text=text, bg=C["BG"], fg=C["SUBTEXT"],
@@ -3442,6 +3496,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check a Parameter ID and at least one value were given, copy the
+            form into the result, and close the dialog.
+            """
             pid = v_param.get().strip()
             if not pid:
                 messagebox.showwarning("Required", "Parameter ID is required.", parent=dlg)
@@ -3470,6 +3528,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         return result if result else None
 
     def _add_set_param(self):
+        """Add button: open the dialog and add the new parameter override to the list and table."""
         sp = self._set_param_dialog()
         if not sp:
             return
@@ -3477,6 +3536,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         self._sp_tree.insert("", "end", values=self._sp_row_values(sp))
 
     def _edit_set_param(self):
+        """Edit button: edit the selected parameter override."""
         sel = self._sp_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a parameter override to edit.")
@@ -3490,6 +3550,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         self._sp_tree.insert("", idx, values=self._sp_row_values(updated))
 
     def _remove_set_param(self):
+        """Remove button: delete the selected parameter override."""
         sel = self._sp_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a parameter override to remove.")
@@ -3503,6 +3564,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
     # =========================================================================
 
     def _build_section11(self, parent, section):
+        """
+        Build Section 11 (System Users): a hint, Add/Edit/Remove/Import-CSV buttons
+        and the table of users. `section` is the heading-bar function from _build_form().
+        """
         C = self._colors
 
         section("11 ·  System Users")
@@ -3554,6 +3619,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         self._usr_tree.pack(side="left", fill="x", expand=True, padx=(8, 0), pady=8)
 
     def _usr_row_values(self, u):
+        """
+        Turn one system user into the 4 strings shown in its table: title, short
+        name, role IDs joined by commas, and description.
+        """
         return (
             u.get("title", ""),
             u.get("short_name", ""),
@@ -3562,6 +3631,15 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         )
 
     def _ssp_user_dialog(self, existing=None):
+        """
+        Show the Add/Edit System User pop-up and wait for it to close.
+
+        Parameters:
+            existing - User dictionary to pre-fill when editing, else None.
+
+        Returns:
+            The new/updated user dictionary, or None if cancelled.
+        """
         C   = self._colors
         e   = existing or {}
         dlg = self._make_dialog(
@@ -3569,6 +3647,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         )
 
         def lrow(text):
+            """Add a row with a left-hand label to the dialog and return the row frame."""
             row = tk.Frame(dlg, bg=C["BG"])
             row.pack(fill="x", padx=20, pady=4)
             tk.Label(row, text=text, bg=C["BG"], fg=C["SUBTEXT"],
@@ -3576,6 +3655,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
             return row
 
         def eentry(row, var, width=36):
+            """Add a single-line text box to `row`, bound to the StringVar `var`."""
             tk.Entry(row, textvariable=var, width=width,
                      bg=C["CARD_BG"], fg=C["TEXT"], insertbackground=C["TEXT"],
                      relief="flat", font=("Helvetica", 11), highlightthickness=1,
@@ -3613,6 +3693,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check a Title was given, copy the form into the result, and
+            close the dialog.
+            """
             title = v_title.get().strip()
             if not title:
                 messagebox.showwarning("Required", "Title is required.", parent=dlg)
@@ -3695,6 +3779,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         messagebox.showinfo("Import complete", msg)
 
     def _add_ssp_user(self):
+        """Add button: open the dialog and add the new user to the list and table."""
         u = self._ssp_user_dialog()
         if not u:
             return
@@ -3702,6 +3787,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         self._usr_tree.insert("", "end", values=self._usr_row_values(u))
 
     def _edit_ssp_user(self):
+        """Edit button: edit the selected user."""
         sel = self._usr_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a user to edit.")
@@ -3716,6 +3802,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         self._usr_tree.insert("", idx, values=self._usr_row_values(updated))
 
     def _remove_ssp_user(self):
+        """Remove button: delete the selected user."""
         sel = self._usr_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select a user to remove.")
@@ -3729,6 +3816,11 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
     # =========================================================================
 
     def _build_section12(self, parent, section):
+        """
+        Build Section 12 (Inventory Items): a hint, Add/Edit/Remove/Import-CSV
+        buttons and the table of items. `section` is the heading-bar function from
+        _build_form().
+        """
         C = self._colors
 
         section("12 ·  Inventory Items")
@@ -3779,6 +3871,11 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         self._inv_tree.pack(side="left", fill="x", expand=True, padx=(8, 0), pady=8)
 
     def _inv_row_values(self, ii):
+        """
+        Turn one inventory item into the 3 strings shown in its table: description,
+        its properties as name=value pairs, and the titles of the components that
+        implement it (an em dash where there are none).
+        """
         props_str = ", ".join(
             f"{p['name']}={p['value']}" for p in ii.get("props", [])
         )
@@ -3788,6 +3885,19 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         return (ii.get("description", ""), props_str or "—", comp_titles or "—")
 
     def _inv_item_dialog(self, existing=None):
+        """
+        Show the Add/Edit Inventory Item pop-up and wait for it to close.
+
+        An inventory item is one asset (a server, a licence, a service...). It has a
+        description, free-form name/value properties (asset tag, IP address, ...) and
+        links to the Section 8 components that implement it.
+
+        Parameters:
+            existing - Item dictionary to pre-fill when editing, else None.
+
+        Returns:
+            The new/updated item dictionary, or None if cancelled.
+        """
         C   = self._colors
         e   = existing or {}
         dlg = self._make_dialog(
@@ -3830,6 +3940,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
             prop_tree.insert("", "end", values=(p["name"], p["value"]))
 
         def _add_prop():
+            """Ask for a property name and value and add the pair to the item (both are required)."""
             res = self._dialog("Add Property", [
                 ("Name *",  "name",  "", None),
                 ("Value *", "value", "", None),
@@ -3840,6 +3951,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
             prop_tree.insert("", "end", values=(res["name"], res["value"]))
 
         def _remove_prop():
+            """Remove the selected property from the item being edited."""
             sel = prop_tree.selection()
             if not sel:
                 return
@@ -3883,6 +3995,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
                                  iid=c_uuid)
 
             def _add_impl_comp():
+                """
+                Offer the Section 8 components not yet linked to this item and link the chosen one.
+                Shows a message instead if every component is already linked.
+                """
                 available = [(u, t) for u, t in comp_choices
                              if u not in impl_comps]
                 if not available:
@@ -3904,6 +4020,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
                                  iid=c_uuid)
 
             def _remove_impl_comp():
+                """Unlink the selected component from the item being edited."""
                 sel = impl_tree.selection()
                 if not sel:
                     return
@@ -3938,6 +4055,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check a Description was given, copy the form into the result, and
+            close the dialog.
+            """
             desc = t_desc.get("1.0", "end-1c").strip()
             if not desc:
                 messagebox.showwarning("Required", "Description is required.", parent=dlg)
@@ -4062,6 +4183,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         messagebox.showinfo("Import complete", msg)
 
     def _add_inv_item(self):
+        """Add button: open the dialog and add the new item to the list and table."""
         ii = self._inv_item_dialog()
         if not ii:
             return
@@ -4069,6 +4191,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         self._inv_tree.insert("", "end", values=self._inv_row_values(ii))
 
     def _edit_inv_item(self):
+        """Edit button: edit the selected inventory item."""
         sel = self._inv_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select an inventory item to edit.")
@@ -4083,6 +4206,7 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         self._inv_tree.insert("", idx, values=self._inv_row_values(updated))
 
     def _remove_inv_item(self):
+        """Remove button: delete the selected inventory item."""
         sel = self._inv_tree.selection()
         if not sel:
             messagebox.showinfo("No selection", "Select an inventory item to remove.")
@@ -4161,6 +4285,10 @@ class SSPTab(ModalDialogMixin, MousewheelScrollMixin, tk.Frame):
         result = {}
 
         def _ok():
+            """
+            OK handler: check both a role and a party were chosen, then store the
+            role, party and remarks, and close the dialog.
+            """
             role_id    = v_role.get().strip()
             party_lbl  = v_party.get()
             party_uuid = party_by_label.get(party_lbl, "")
